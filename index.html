@@ -3,209 +3,671 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ศึกวนนรก — Upgraded</title>
-<link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Anuphan:wght@400;600;700&display=swap" rel="stylesheet">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>ศึกวนนรก v0.3 — Hell Cycle Card Battler</title>
+<link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
 :root {
-  --bg: #160c1b;
-  --panel: #24132b;
-  --card: #311a3b;
-  --card-hover: #3f224d;
-  --line: #6b4573;
-  --fg: #f4eaf2;
-  --muted: #b9a1be;
-  --hot: #ff5b76;
-  --gold: #f5b942;
-  --mp: #4ea8ff;
-  --hp: #ff5e5e;
-  --soul: #b28dff;
-  --money: #4cd97b;
-  --light: #ffe082;
-  --dark: #c084fc;
+  --bg-outer: #0c0710;
+  --panel: rgba(29, 19, 41, 0.93);
+  --line: rgba(247, 201, 72, 0.28);
+  --line-soft: rgba(202, 174, 228, 0.22);
+  --fg: #fcf8ff;
+  --muted: #ccbadd;
+  --hot: #ff4d6d;
+  --hot-glow: rgba(255, 77, 109, 0.48);
+  --gold: #f7c948;
+  --hp: #ff5468;
+  --hp-2: #ff8e53;
+  --mp: #3ea6ff;
+  --soul: #b67eff;
+  --soul-2: #7ef9ff;
+  --money: #3ee28a;
+  --shadow: 0 12px 34px rgba(0, 0, 0, 0.52);
 }
+
 * { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
 body {
-  margin: 0;
-  background: radial-gradient(circle at top, #2d1436 0%, var(--bg) 55%);
+  font: 14px/1.45 Anuphan, system-ui, -apple-system, sans-serif;
   color: var(--fg);
-  font: 14px/1.45 Anuphan, system-ui, sans-serif;
-  min-height: 100vh;
+  background: var(--bg-outer);
+  overflow-x: hidden;
+  font-variant-numeric: tabular-nums;
 }
-.app-wrap { max-width: 980px; margin: 0 auto; padding: 10px 12px 90px; }
-h1, h2, h3 { font-family: Chonburi, serif; margin: 0; }
+
+/* Dynamic Day-Cycle Ambient Arena Backdrop */
+.bg-layer {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  transition: background 1.2s ease;
+  background:
+    radial-gradient(ellipse 85% 58% at 50% -12%, rgba(255, 198, 74, 0.26), transparent 65%),
+    radial-gradient(circle at 14% 86%, rgba(224, 62, 92, 0.18), transparent 48%),
+    radial-gradient(circle at 86% 80%, rgba(164, 92, 224, 0.15), transparent 50%),
+    linear-gradient(180deg, #211424 0%, #0d0712 100%);
+}
+body.time-NIGHT .bg-layer {
+  background:
+    radial-gradient(ellipse 85% 55% at 50% -10%, rgba(114, 70, 224, 0.30), transparent 65%),
+    radial-gradient(circle at 18% 88%, rgba(176, 40, 128, 0.20), transparent 50%),
+    radial-gradient(circle at 85% 78%, rgba(36, 98, 178, 0.18), transparent 50%),
+    linear-gradient(180deg, #110a24 0%, #080410 100%);
+}
+body.time-DAWN .bg-layer {
+  background:
+    radial-gradient(ellipse 88% 58% at 50% -10%, rgba(255, 125, 145, 0.26), transparent 65%),
+    radial-gradient(circle at 15% 90%, rgba(255, 179, 92, 0.17), transparent 50%),
+    radial-gradient(circle at 85% 80%, rgba(128, 86, 184, 0.18), transparent 50%),
+    linear-gradient(180deg, #261326 0%, #0e0714 100%);
+}
+.bg-grid {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.22;
+  background-image:
+    linear-gradient(rgba(247, 201, 72, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(247, 201, 72, 0.08) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 82% 72% at 50% 42%, #000 32%, transparent 92%);
+}
+.embers { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.ember {
+  position: absolute; bottom: -14px; border-radius: 50%;
+  background: radial-gradient(circle, #ffe8a3 0%, #ff6542 65%, transparent 100%);
+  animation: rise linear infinite; opacity: 0;
+}
+@keyframes rise {
+  0% { transform: translateY(0) translateX(0) scale(0.8); opacity: 0; }
+  12% { opacity: 0.72; }
+  80% { opacity: 0.42; }
+  100% { transform: translateY(-110vh) translateX(28px) scale(0.2); opacity: 0; }
+}
+
+/* Main Framed Tabletop Shell */
+.shell {
+  position: relative; z-index: 1;
+  max-width: 1400px; min-height: 100dvh; margin: 0 auto;
+  padding: 10px 14px 12px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+
+/* Controls & Typography */
+h1, h2, h3 { font-family: Chonburi, serif; margin: 0; letter-spacing: 0.01em; }
 button, select, input {
-  font: inherit;
-  color: var(--fg);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 7px 10px;
+  font: inherit; color: var(--fg);
+  background: rgba(45, 29, 64, 0.94);
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  padding: 8px 12px;
 }
-button { cursor: pointer; transition: transform .08s ease, background .15s ease, border-color .15s ease; }
-button:hover:not(:disabled) { background: var(--card-hover); border-color: var(--hot); }
-button:active:not(:disabled) { transform: scale(.97); }
-button:disabled { opacity: .42; cursor: not-allowed; }
-.btn-hot { background: #8f1d42; border-color: var(--hot); font-weight: 600; }
-.btn-hot:hover:not(:disabled) { background: #b12553; }
-.btn-gold { background: #6b4e10; border-color: var(--gold); }
-.btn-small { padding: 4px 8px; font-size: 12px; }
+button {
+  cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-weight: 600;
+  transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+button:hover:not(:disabled) {
+  background: rgba(68, 44, 96, 0.97);
+  border-color: var(--gold);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.38);
+}
+button:active:not(:disabled) { transform: scale(0.97); }
+button:disabled { opacity: 0.42; cursor: not-allowed; }
+.btn-primary {
+  background: linear-gradient(135deg, #c21e4b 0%, #7d153e 100%);
+  border-color: #ff7a94; color: #fff;
+  box-shadow: 0 4px 16px rgba(194, 30, 75, 0.42);
+}
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #dc2859 0%, #991a4d 100%);
+  border-color: #ffc2ce;
+  box-shadow: 0 6px 22px rgba(255, 77, 109, 0.48);
+}
+.btn-gold {
+  background: linear-gradient(135deg, #946814 0%, #5c400b 100%);
+  border-color: var(--gold); color: #fff8de;
+}
+.btn-gold:hover:not(:disabled) {
+  background: linear-gradient(135deg, #b8821b 0%, #75520f 100%);
+  border-color: #ffe89e;
+}
+.btn-ghost { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.18); }
+.btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.13); border-color: var(--gold); }
+.btn-sm { padding: 5px 10px; font-size: 12.5px; border-radius: 8px; }
+.btn-back {
+  background: rgba(247, 201, 72, 0.11);
+  border: 1px solid rgba(247, 201, 72, 0.58);
+  color: #ffe99e; font-weight: 700;
+}
+.btn-back:hover:not(:disabled) { background: rgba(247, 201, 72, 0.22); }
 
 /* Top Bar */
 .topbar {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 8px; padding: 8px 12px; background: rgba(36,19,43,.92);
-  border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px;
-  position: sticky; top: 6px; z-index: 20; backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 8px 14px;
+  background: linear-gradient(90deg, rgba(31, 18, 43, 0.96) 0%, rgba(46, 24, 54, 0.94) 50%, rgba(31, 18, 43, 0.96) 100%);
+  border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: var(--shadow); backdrop-filter: blur(10px);
 }
-.brand { display: flex; align-items: center; gap: 10px; }
-.brand h1 { font-size: 20px; color: var(--hot); }
-.badge {
-  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
-  border-radius: 999px; font-size: 12px; font-weight: 600;
-  background: #3a2045; border: 1px solid var(--line);
+.tb-left, .tb-center, .tb-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.brand-title { display: flex; align-items: center; gap: 8px; }
+.brand-title h1 {
+  font-size: 20px; line-height: 1;
+  background: linear-gradient(180deg, #ffe391 0%, #ff6b7f 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
 }
-.badge.code { background: #1e2d3b; border-color: var(--mp); color: #9ad1ff; }
-.badge.time-DAY { background: #4f3d16; border-color: var(--gold); color: #ffe59e; }
-.badge.time-NIGHT { background: #26183d; border-color: var(--dark); color: #e2c2ff; }
-.badge.time-DAWN { background: #422536; border-color: #ff9eb5; color: #ffd4df; }
-
-/* Status Strip */
-.world-strip {
-  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
-  margin-bottom: 10px; font-size: 12px;
+.ver-pill {
+  font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+  background: rgba(247, 201, 72, 0.18); border: 1px solid rgba(247, 201, 72, 0.5); color: #ffe38f;
 }
-
-/* Players Grid */
-.players-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
-  gap: 8px; margin-bottom: 10px;
+.pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: rgba(255, 255, 255, 0.07); border: 1px solid var(--line-soft); color: var(--fg);
+  white-space: nowrap;
 }
-.p-card {
-  text-align: left; padding: 8px 10px; border-radius: 10px;
-  background: var(--panel); border: 1px solid var(--line);
-  border-top: 4px solid var(--c, var(--hot));
-  position: relative;
+.pill.room {
+  background: rgba(62, 166, 255, 0.15); border-color: rgba(62, 166, 255, 0.58); color: #b2e0ff; cursor: pointer;
 }
-.p-card.active-turn { box-shadow: 0 0 0 2px var(--gold); }
-.p-card.targetable { box-shadow: 0 0 0 2px var(--hot); animation: pulse 1.2s infinite; }
-.p-card.dead-ghost { opacity: .78; border-style: dashed; }
-.p-card.dead-shatter { opacity: .45; filter: grayscale(.8); }
-@keyframes pulse { 0%,100% { box-shadow: 0 0 0 2px var(--hot); } 50% { box-shadow: 0 0 12px 2px var(--hot); } }
-.p-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 4px; }
-.stats-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px 6px; font-size: 12px; }
-.stat-hp { color: var(--hp); } .stat-mp { color: var(--mp); }
-.stat-soul { color: var(--soul); } .stat-g { color: var(--money); }
-.p-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; font-size: 11px; }
-.tag-pill { background: #3b2345; padding: 1px 6px; border-radius: 4px; border: 1px solid #5d3d6a; }
-
-/* Center Stage (God Field style) */
-.stage {
-  background: linear-gradient(135deg, rgba(49,26,59,.95), rgba(29,15,36,.95));
-  border: 1px solid var(--line); border-radius: 14px; padding: 12px;
-  margin-bottom: 10px; min-height: 110px;
-  display: grid; grid-template-columns: 1fr 260px; gap: 10px;
+.pill.room:hover { background: rgba(62, 166, 255, 0.25); }
+.pill.time-DAY { background: rgba(247, 201, 72, 0.18); border-color: rgba(247, 201, 72, 0.58); color: #ffe899; }
+.pill.time-NIGHT { background: rgba(154, 108, 255, 0.22); border-color: rgba(192, 132, 252, 0.62); color: #ead8ff; }
+.pill.time-DAWN { background: rgba(255, 138, 165, 0.2); border-color: rgba(255, 168, 188, 0.62); color: #ffdae3; }
+.pill.field { background: rgba(62, 226, 138, 0.14); border-color: rgba(62, 226, 138, 0.48); color: #bdffe0; }
+.vol-wrap {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 999px;
+  background: rgba(255,255,255,0.06); border: 1px solid var(--line-soft);
 }
-@media(max-width: 720px) { .stage { grid-template-columns: 1fr; } }
-.stage-main { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 6px; }
-.stage-flow { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 15px; font-weight: 700; }
-.stage-arrow { color: var(--hot); font-size: 20px; }
-.stage-card-box {
-  background: var(--card); border: 2px solid var(--gold); border-radius: 10px;
-  padding: 6px 12px; min-width: 170px;
-}
-.stage-log {
-  background: rgba(15,8,19,.55); border: 1px solid #4c3056; border-radius: 8px;
-  padding: 6px 8px; height: 112px; overflow-y: auto; font-size: 12px; line-height: 1.45;
-}
-.log-item { padding: 2px 0; border-bottom: 1px dashed rgba(255,255,255,.07); }
-
-/* Sin Banner & Hand */
-.sin-banner {
-  background: rgba(36,19,43,.9); border-left: 4px solid var(--gold);
-  border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; font-size: 13px;
-}
-.hand-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
-  gap: 7px; margin-bottom: 10px;
-}
-.card-btn {
-  text-align: left; padding: 8px; border-radius: 10px; min-height: 92px;
-  display: flex; flex-direction: column; justify-content: space-between;
-  background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--el, #9c7ca8);
-}
-.card-btn.selected { outline: 2px solid var(--gold); background: #472557; }
-.card-btn .c-title { font-weight: 700; font-size: 13px; }
-.card-btn .c-desc { font-size: 11px; color: var(--muted); }
-.card-btn .c-cost { font-size: 11px; color: #ffd479; margin-top: 4px; }
-
-/* Sticky Action Dock */
-.action-dock {
-  position: fixed; left: 0; right: 0; bottom: 0;
-  background: rgba(22,12,27,.95); border-top: 1px solid var(--line);
-  padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
-  z-index: 30; backdrop-filter: blur(8px);
-}
-.action-inner {
-  max-width: 980px; margin: 0 auto;
-  display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center;
+.vol-wrap button { background: none; border: none; padding: 0; font-size: 15px; box-shadow: none; }
+.vol-wrap input[type=range] {
+  width: 68px; height: 4px; padding: 0; accent-color: var(--gold); cursor: pointer; background: transparent; border: none;
 }
 
-/* Modal */
+/* MENUS / LOBBY */
+.menu-screen { flex: 1; display: flex; align-items: center; justify-content: center; padding: 14px 0; }
+.hero-card {
+  width: 100%; max-width: 740px;
+  background: linear-gradient(160deg, rgba(35, 22, 50, 0.96) 0%, rgba(21, 12, 32, 0.96) 100%);
+  border: 1px solid var(--line); border-radius: 22px; padding: 28px 30px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 232, 166, 0.22);
+  text-align: center;
+}
+.sub-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.hero-logo {
+  font-family: Chonburi, serif; font-size: clamp(38px, 6vw, 56px); line-height: 1.08;
+  background: linear-gradient(180deg, #fff3c0 0%, #f7c948 42%, #ff5468 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 6px 20px rgba(255, 77, 109, 0.36));
+  margin-bottom: 6px;
+}
+.hero-sub { color: var(--muted); font-size: 14.5px; margin: 0 0 18px; }
+.sin-wheel { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+.sin-mini {
+  width: 44px; height: 44px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.06); border: 2px solid var(--c);
+  font-size: 20px; box-shadow: 0 0 16px color-mix(in srgb, var(--c) 38%, transparent);
+}
+.name-field {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(0,0,0,0.3); border: 1px solid var(--line);
+  border-radius: 12px; padding: 6px 10px 6px 14px; margin-bottom: 18px;
+}
+.name-field label { font-weight: 600; color: var(--gold); font-size: 13px; }
+.name-field input {
+  background: transparent; border: none; outline: none; font-size: 16px; font-weight: 700;
+  width: 160px; color: #fff; padding: 4px 6px;
+}
+.mode-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
+@media(max-width: 620px) { .mode-grid { grid-template-columns: 1fr; } }
+.mode-tile {
+  flex-direction: column; padding: 16px 12px; border-radius: 14px;
+  background: rgba(45, 29, 64, 0.78); border: 1px solid var(--line-soft);
+  text-align: center; gap: 6px; min-height: 116px;
+}
+.mode-tile .m-ico { font-size: 28px; }
+.mode-tile .m-name { font-size: 15.5px; font-weight: 700; color: #fff; }
+.mode-tile .m-desc { font-size: 11.5px; color: var(--muted); font-weight: 400; }
+.mode-tile.primary {
+  background: linear-gradient(155deg, rgba(176, 28, 70, 0.88), rgba(88, 17, 45, 0.94));
+  border-color: rgba(255, 117, 143, 0.75);
+}
+.code-hero {
+  display: inline-flex; align-items: center; gap: 12px;
+  padding: 12px 22px; border-radius: 14px;
+  background: rgba(15, 28, 46, 0.84); border: 2px dashed rgba(62, 166, 255, 0.68);
+  font-size: 32px; font-weight: 800; letter-spacing: 0.2em; color: #a8d9ff;
+  margin: 8px 0 14px; cursor: pointer;
+}
+.join-input {
+  font-size: 28px; font-weight: 800; letter-spacing: 0.24em; text-transform: uppercase;
+  text-align: center; width: 196px; padding: 10px; background: rgba(0,0,0,0.38);
+  border: 2px solid var(--line); color: #ffe08a; border-radius: 12px;
+}
+.lobby-seats {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 14px 0;
+}
+.seat-chip {
+  padding: 9px 10px; border-radius: 10px;
+  background: rgba(255,255,255,0.07); border: 1px solid var(--line-soft);
+  font-weight: 600; font-size: 13.5px; display: flex; align-items: center; justify-content: center; gap: 6px;
+}
+.seat-chip.bot { border-style: dashed; color: var(--muted); }
+.status-line { font-size: 12.5px; color: var(--muted); margin-top: 8px; min-height: 1.3em; }
+.err-line { color: #ff8096; font-weight: 600; min-height: 1.3em; margin-top: 6px; }
+
+/* FULL-TABLETOP GAME LAYOUT (Widescreen better than godfield.net!) */
+.game-layout {
+  flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 348px; gap: 12px;
+  min-height: 0; align-items: stretch;
+}
+@media(max-width: 980px) { .game-layout { grid-template-columns: 1fr; } }
+.arena-col, .side-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+/* CENTER STAGE THEATER */
+.stage-frame {
+  flex: 1; min-height: 290px;
+  background:
+    radial-gradient(ellipse 68% 72% at 50% 45%, rgba(132, 54, 158, 0.28) 0%, rgba(19, 11, 29, 0.94) 80%);
+  border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px;
+  box-shadow: var(--shadow), inset 0 0 64px rgba(0, 0, 0, 0.38);
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  position: relative; overflow: hidden;
+}
+.stage-frame::before {
+  content: ""; position: absolute; inset: 8px; border-radius: 12px;
+  border: 1px solid rgba(247, 201, 72, 0.14); pointer-events: none;
+}
+.stage-turn-tag {
+  position: absolute; top: 12px; left: 16px;
+  font-size: 12px; font-weight: 700; color: var(--gold);
+  background: rgba(0,0,0,0.45); border: 1px solid rgba(247,201,72,0.4);
+  padding: 3px 11px; border-radius: 999px;
+}
+.duel-row {
+  display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap;
+  width: 100%; z-index: 1;
+}
+.actor-badge { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 104px; }
+.actor-ring {
+  width: 64px; height: 64px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 30px;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.2), rgba(24,14,34,0.95));
+  border: 3px solid var(--c, var(--gold));
+  box-shadow: 0 0 24px color-mix(in srgb, var(--c, var(--gold)) 48%, transparent);
+}
+.actor-name { font-weight: 700; font-size: 14.5px; color: #fff; text-align: center; }
+.stage-arrow-big {
+  font-size: 30px; color: var(--hot); font-weight: 800;
+  text-shadow: 0 0 14px var(--hot-glow); animation: nudge 1.1s ease-in-out infinite;
+}
+@keyframes nudge { 0%,100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+.showcase-card {
+  display: flex; align-items: center; gap: 13px;
+  background: linear-gradient(155deg, rgba(48, 30, 68, 0.96), rgba(23, 13, 33, 0.98));
+  border: 2px solid var(--el, var(--gold)); border-radius: 14px; padding: 12px 18px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 22px color-mix(in srgb, var(--el, var(--gold)) 30%, transparent);
+  min-width: 230px; max-width: 360px; animation: popIn 0.22s ease;
+}
+@keyframes popIn { from { transform: scale(0.86); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
+.showcase-art { width: 60px; height: 60px; flex-shrink: 0; border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.showcase-art svg { width: 48px; height: 48px; }
+.showcase-info { text-align: left; }
+.showcase-title { font-family: Chonburi, serif; font-size: 17.5px; color: #fff; line-height: 1.2; }
+.showcase-detail { font-size: 12.5px; color: #f1e6fa; margin-top: 2px; }
+.stage-math {
+  margin-top: 14px; padding: 6px 16px; border-radius: 999px;
+  background: rgba(0, 0, 0, 0.48); border: 1px solid rgba(255,255,255,0.14);
+  font-size: 13.5px; color: #ffe7a6; font-weight: 600; z-index: 1; text-align: center;
+}
+
+/* Pre-Sin Encounter Tarot Cards (Right inside Center Stage!) */
+.enc-box { width: 100%; text-align: center; z-index: 2; }
+.enc-title { font-family: Chonburi, serif; font-size: 24px; color: var(--gold); margin-bottom: 4px; }
+.enc-desc { color: var(--muted); font-size: 14px; margin-bottom: 16px; }
+.enc-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 760px; margin: 0 auto; }
+@media(max-width: 640px) { .enc-choices { grid-template-columns: 1fr; } }
+.tarot-btn {
+  flex-direction: column; padding: 18px 14px; border-radius: 14px; gap: 7px; min-height: 134px;
+  background: linear-gradient(165deg, rgba(72, 46, 22, 0.94), rgba(34, 18, 40, 0.96));
+  border: 2px solid rgba(247, 201, 72, 0.62); box-shadow: 0 10px 24px rgba(0, 0, 0, 0.48);
+}
+.tarot-btn:hover:not(:disabled) {
+  transform: translateY(-4px); border-color: #fff2b0;
+  box-shadow: 0 14px 28px rgba(247, 201, 72, 0.32);
+}
+.tarot-ico { font-size: 32px; }
+.tarot-lbl { font-size: 14.5px; font-weight: 700; color: #fff8de; line-height: 1.3; }
+.tarot-hint { font-size: 12px; color: #ffd984; font-weight: 500; }
+
+/* Alert Defend Banner inside Stage */
+.defend-banner {
+  background: linear-gradient(135deg, rgba(176, 22, 56, 0.9), rgba(74, 15, 38, 0.94));
+  border: 2px solid #ff7a94; border-radius: 14px; padding: 14px 20px;
+  text-align: center; box-shadow: 0 0 30px rgba(255, 77, 109, 0.38);
+  z-index: 2; max-width: 580px; width: 100%;
+}
+.defend-banner h3 { font-size: 20px; color: #fff; margin-bottom: 4px; }
+
+/* Sin & Quest Bar */
+.sin-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 9px 14px; border-radius: 12px;
+  background: var(--panel); border: 1px solid var(--line-soft);
+  border-left: 5px solid var(--c, var(--gold));
+}
+.sin-bar-main { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.sin-badge-icon { font-size: 24px; flex-shrink: 0; }
+.sin-text { font-size: 13px; line-height: 1.35; }
+.sin-text b { font-size: 14px; color: #fff; }
+.quest-wrap { display: flex; flex-direction: column; gap: 4px; min-width: 210px; }
+.quest-top { display: flex; justify-content: space-between; font-size: 11.5px; color: #ffe59e; font-weight: 600; }
+.quest-track { height: 8px; border-radius: 999px; background: rgba(0,0,0,0.48); overflow: hidden; border: 1px solid rgba(255,255,255,0.1); }
+.quest-fill { height: 100%; background: linear-gradient(90deg, #f7c948, #3ee28a); transition: width 0.3s ease; }
+
+/* Action Dock (Right above the Hand!) */
+.action-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 12px; border-radius: 12px;
+  background: rgba(24, 15, 34, 0.94); border: 1px solid var(--line-soft);
+}
+.action-left, .action-right { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.card-preview-strip {
+  font-size: 12.5px; color: #f8efff; background: rgba(247, 201, 72, 0.11);
+  border: 1px solid rgba(247, 201, 72, 0.35); border-radius: 8px; padding: 4px 10px;
+}
+
+/* Hand Tray (Illustrated Arcade Card Tiles!) */
+.hand-panel {
+  background: linear-gradient(180deg, rgba(25, 15, 36, 0.9), rgba(14, 8, 22, 0.97));
+  border: 1px solid var(--line); border-radius: 16px; padding: 12px; box-shadow: var(--shadow);
+}
+.hand-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 9px; }
+.card-tile {
+  position: relative; padding: 0; border-radius: 12px; overflow: hidden;
+  display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start;
+  border: 2px solid rgba(255,255,255,0.2); background: #1d1228; min-height: 136px;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.48);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+}
+.card-tile:hover:not(:disabled) {
+  transform: translateY(-6px) scale(1.03); border-color: var(--gold);
+  box-shadow: 0 12px 24px rgba(0,0,0,0.62), 0 0 16px rgba(247,201,72,0.32); z-index: 4;
+}
+.card-tile.selected {
+  transform: translateY(-9px) scale(1.05); border-color: #ffea94;
+  box-shadow: 0 14px 28px rgba(0,0,0,0.72), 0 0 22px rgba(255, 224, 112, 0.58); z-index: 5;
+}
+.card-tile.dimmed { opacity: 0.34; filter: grayscale(0.5); }
+.card-tile.def-glow { border-color: #7ee8fa; box-shadow: 0 0 18px rgba(126, 232, 250, 0.62); }
+.card-art {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  position: relative; padding: 15px 8px 6px;
+}
+.card-art svg { width: 54px; height: 54px; filter: drop-shadow(0 4px 7px rgba(0,0,0,0.58)); }
+.card-el-gem {
+  position: absolute; top: 5px; left: 5px; font-size: 9.5px; font-weight: 700;
+  padding: 1px 5px; border-radius: 999px; background: rgba(0,0,0,0.66);
+  border: 1px solid rgba(255,255,255,0.32); color: #fff;
+}
+.card-cost-pill {
+  position: absolute; top: 5px; right: 5px; font-size: 9.5px; font-weight: 700;
+  padding: 1px 5px; border-radius: 999px; background: rgba(20, 10, 26, 0.88);
+  border: 1px solid #ffcb57; color: #ffe08a;
+}
+.card-tag-mini {
+  position: absolute; bottom: 4px; right: 5px; font-size: 8.5px; font-weight: 700;
+  padding: 1px 4px; border-radius: 4px; background: rgba(0,0,0,0.7);
+  color: #ffd4f8; border: 1px solid rgba(255,255,255,0.22);
+}
+.card-stat-band {
+  font-size: 11.5px; font-weight: 800; letter-spacing: 0.02em; text-align: center;
+  padding: 2px 4px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.75);
+}
+.card-name-band {
+  background: rgba(11, 6, 16, 0.96); color: #fcf6ff; font-size: 11.5px; font-weight: 600;
+  padding: 4px 5px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border-top: 1px solid rgba(255,255,255,0.1);
+}
+
+/* Form Strip */
+.forms-strip {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; padding-top: 9px;
+  border-top: 1px dashed rgba(255,255,255,0.14); align-items: center;
+}
+.form-btn {
+  padding: 5px 10px; font-size: 11.5px; border-radius: 999px;
+  background: rgba(64, 36, 92, 0.94); border: 1px solid var(--gold); color: #fff6cf;
+}
+.form-btn.locked {
+  background: rgba(255,255,255,0.04); border: 1px dashed rgba(255,255,255,0.24);
+  color: var(--muted); cursor: default; font-weight: 500;
+}
+
+/* SIDEBAR: ROSTER + LOGS */
+.panel-card {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+  padding: 12px; box-shadow: var(--shadow);
+}
+.panel-head {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+  font-size: 12.5px; font-weight: 700; color: var(--gold); letter-spacing: 0.02em;
+}
+.roster-list { display: flex; flex-direction: column; gap: 7px; }
+.p-bar {
+  width: 100%; text-align: left; padding: 9px 11px; border-radius: 12px;
+  display: flex; flex-direction: column; gap: 6px;
+  background: linear-gradient(145deg, rgba(42, 27, 59, 0.96), rgba(24, 15, 34, 0.97));
+  border: 1px solid var(--line-soft); border-left: 5px solid var(--c, var(--gold));
+}
+.p-bar:disabled { opacity: 1; cursor: default; }
+.p-bar.is-me { border-color: rgba(255, 255, 255, 0.42); }
+.p-bar.active-turn { box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(247, 201, 72, 0.34); }
+.p-bar.targetable {
+  cursor: pointer !important; border-color: var(--hot) !important;
+  box-shadow: 0 0 0 2px var(--hot), 0 0 22px var(--hot-glow);
+  animation: targetPulse 1.1s infinite;
+}
+@keyframes targetPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.015); } }
+.p-bar.dead-ghost { opacity: 0.72; border-style: dashed; }
+.p-bar.dead-shatter { opacity: 0.42; filter: grayscale(0.85); }
+.pb-top { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 6px; }
+.pb-name { font-weight: 700; font-size: 14px; color: #fff; display: flex; align-items: center; gap: 5px; }
+.pb-sin { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: rgba(0,0,0,0.44); border: 1px solid var(--c); color: #fff; }
+.pb-gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+.g-box { display: flex; flex-direction: column; gap: 2px; }
+.g-lbl { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; color: #fff; }
+.g-track { height: 8px; border-radius: 999px; background: rgba(0,0,0,0.55); overflow: hidden; }
+.g-fill-hp { height: 100%; background: linear-gradient(90deg, var(--hp), var(--hp-2)); transition: width 0.28s ease; }
+.g-fill-soul { height: 100%; background: linear-gradient(90deg, var(--soul), var(--soul-2)); transition: width 0.28s ease; }
+.pb-meta { display: flex; align-items: center; justify-content: space-between; width: 100%; font-size: 12px; gap: 6px; flex-wrap: wrap; }
+.pb-nums { display: flex; gap: 9px; font-weight: 700; }
+.pb-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+.mini-pill {
+  font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+  background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); color: #f8efff;
+}
+.mini-pill.form { background: rgba(247,201,72,0.2); border-color: var(--gold); color: #ffe799; }
+.mini-pill.aim { background: var(--hot); color: #fff; border-color: #fff; }
+
+/* Log / Miracles Feed */
+.tab-row { display: flex; gap: 5px; }
+.tab-btn { padding: 3px 9px; font-size: 11.5px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid var(--line-soft); color: var(--muted); }
+.tab-btn.active { background: rgba(247, 201, 72, 0.2); border-color: var(--gold); color: #ffe8a3; }
+.feed-box { height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 4px; font-size: 12px; }
+.feed-item {
+  padding: 5px 8px; border-radius: 7px; background: rgba(0, 0, 0, 0.34);
+  border-left: 3px solid rgba(255,255,255,0.18); line-height: 1.38; color: #f2e8fa;
+}
+.feed-item.dmg { border-left-color: var(--hp); }
+.feed-item.soul { border-left-color: var(--soul); }
+.feed-item.form { border-left-color: var(--gold); background: rgba(247,201,72,0.1); }
+.feed-item.good { border-left-color: var(--money); }
+
+/* Floating FX & Toast */
+.fx-pop {
+  position: fixed; top: 18%; left: 50%; transform: translateX(-50%);
+  z-index: 90; pointer-events: none;
+  font-family: Chonburi, serif; font-size: 28px; color: #ffe88a;
+  text-shadow: 0 4px 16px rgba(0,0,0,0.85), 0 0 22px rgba(255, 77, 109, 0.72);
+  animation: fxFloat 1.15s ease forwards;
+}
+@keyframes fxFloat {
+  0% { opacity: 0; transform: translate(-50%, 14px) scale(0.8); }
+  20% { opacity: 1; transform: translate(-50%, 0) scale(1.08); }
+  80% { opacity: 1; transform: translate(-50%, -18px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -40px) scale(0.95); }
+}
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: rgba(28, 18, 40, 0.97); border: 1px solid var(--gold); color: #ffe99e;
+  padding: 8px 16px; border-radius: 999px; font-weight: 700; font-size: 13px;
+  box-shadow: var(--shadow); z-index: 200; animation: popIn 0.16s ease;
+}
+
+/* Modals */
 .modal-bg {
-  position: fixed; inset: 0; background: rgba(0,0,0,.7);
-  display: flex; align-items: center; justify-content: center;
-  padding: 14px; z-index: 100;
+  position: fixed; inset: 0; z-index: 120;
+  background: rgba(7, 3, 12, 0.8); backdrop-filter: blur(6px);
+  display: flex; align-items: center; justify-content: center; padding: 14px;
 }
 .modal {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
-  max-width: 680px; width: 100%; max-height: 86vh; overflow-y: auto; padding: 16px;
+  background: linear-gradient(165deg, #281838 0%, #160d21 100%);
+  border: 1px solid var(--line); border-radius: 18px;
+  width: 100%; max-width: 800px; max-height: 88vh; display: flex; flex-direction: column;
+  box-shadow: 0 28px 72px rgba(0,0,0,0.75); overflow: hidden;
 }
-.modal h2 { font-size: 20px; color: var(--hot); margin-bottom: 10px; }
-.info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
-.info-box { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 12px; }
+.modal-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 16px; border-bottom: 1px solid var(--line-soft); background: rgba(0,0,0,0.24);
+}
+.modal-head h2 { font-size: 19px; color: var(--gold); }
+.modal-body { padding: 16px; overflow-y: auto; flex: 1; }
+.info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.info-card {
+  background: rgba(255,255,255,0.045); border: 1px solid var(--line-soft); border-radius: 12px;
+  padding: 10px 12px; font-size: 12.5px; line-height: 1.45;
+}
+.info-card b { color: #fff; }
+.setting-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.045);
+  border: 1px solid var(--line-soft); margin-bottom: 8px;
+}
+.setting-row input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--gold); cursor: pointer; }
+table.stat-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.stat-tbl th, table.stat-tbl td { padding: 8px 10px; border-bottom: 1px solid var(--line-soft); text-align: left; }
+table.stat-tbl th { color: var(--gold); font-weight: 700; }
 
-/* Menu / Lobby */
-.panel-box {
-  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
-  padding: 18px; max-width: 560px; margin: 24px auto; text-align: center;
+@media(max-width: 640px) {
+  .shell { padding: 6px 8px 14px; }
+  .topbar { padding: 6px 10px; }
+  .brand-title h1 { font-size: 17px; }
+  .hand-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+  .card-tile { min-height: 120px; }
+  .card-art svg { width: 42px; height: 42px; }
+  .stage-frame { min-height: 220px; padding: 12px; }
 }
-.row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0; }
-.err { color: var(--hot); font-weight: 600; min-height: 1.2em; }
-.hidden { display: none !important; }
 </style>
 </head>
-<body>
-<div class="app-wrap">
-  <div id="topbar" class="topbar">
-    <div class="brand">
-      <h1>ศึกวนนรก</h1>
-      <span id="room-badge" class="badge code hidden"></span>
-    </div>
-    <div class="row" style="margin:0">
-      <button class="btn-small" onclick="openBible()">📖 Bible</button>
-      <button class="btn-small" id="shop-btn" onclick="openShop()" style="display:none">🛒 ร้านค้า</button>
-      <button class="btn-small" id="sound-btn" onclick="toggleSound()">🔊 เสียง: เปิด</button>
-      <button class="btn-small" onclick="openSettings()">⚙️ ตั้งค่า</button>
-      <button class="btn-small" id="leave-btn" onclick="leaveGame()" style="display:none">🚪 ออก</button>
-    </div>
-  </div>
-  <div id="app"></div>
+<body class="time-DAY">
+<div class="bg-layer"></div>
+<div class="bg-grid"></div>
+<div class="embers" id="embers"></div>
+
+<div class="shell">
+  <header class="topbar" id="topbar"></header>
+  <main id="app" style="flex:1;display:flex;flex-direction:column;min-height:0"></main>
 </div>
 <div id="modal-root"></div>
+<div id="fx-root"></div>
 
 <script>
 /* =========================================================
-   DATA-DRIVEN REGISTRIES (เพิ่มข้อมูลใหม่ได้ที่นี่โดยไม่แก้เอ็นจิน)
+   UTILITIES & PROCEDURAL SVG ART
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rand = a => a[Math.random() * a.length | 0];
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let toastTimer = null;
+function toast(msg) {
+  const old = document.querySelector('.toast'); if (old) old.remove();
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+  document.body.append(el);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), 1700);
+}
+function popFX(text) {
+  const el = document.createElement('div'); el.className = 'fx-pop'; el.textContent = text;
+  $('fx-root').append(el); setTimeout(() => el.remove(), 1180);
+}
+function copyText(txt) {
+  navigator.clipboard?.writeText(txt).then(() => toast('คัดลอกรหัสห้อง ' + txt + ' แล้ว!')).catch(() => toast('รหัสห้อง: ' + txt));
+}
+
+(function initEmbers() {
+  const box = $('embers');
+  for (let i = 0; i < 18; i++) {
+    const e = document.createElement('div'); e.className = 'ember';
+    const sz = 2 + Math.random() * 4;
+    e.style.width = sz + 'px'; e.style.height = sz + 'px';
+    e.style.left = (Math.random() * 100) + '%';
+    e.style.animationDuration = (9 + Math.random() * 12) + 's';
+    e.style.animationDelay = (-Math.random() * 14) + 's';
+    box.append(e);
+  }
+})();
+
+const ICONS = {
+  blade: `<path d="M44 10L54 20 26 48 16 38z" fill="#e8eef7" stroke="#232b38" stroke-width="2.5"/><path d="M16 38L26 48 18 54 10 46z" fill="#b57a4a" stroke="#232b38" stroke-width="2.5"/><path d="M30 24L40 34" stroke="#93a3b8" stroke-width="2"/><path d="M10 54L18 46" stroke="#ff6b6b" stroke-width="3" stroke-linecap="round"/>`,
+  chain: `<ellipse cx="21" cy="41" rx="8" ry="11" transform="rotate(-45 21 41)" fill="none" stroke="#cfd8e3" stroke-width="5"/><ellipse cx="32" cy="30" rx="8" ry="11" transform="rotate(-45 32 30)" fill="none" stroke="#90a4ae" stroke-width="5"/><ellipse cx="43" cy="19" rx="8" ry="11" transform="rotate(-45 43 19)" fill="none" stroke="#eceff1" stroke-width="5"/>`,
+  trident: `<path d="M32 10V54M18 14C18 28 24 30 32 30M46 14C46 28 40 30 32 30" stroke="#ffd56b" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M32 6L26 17H38zM18 8L13 18H23zM46 8L41 18H51z" fill="#fff0b5"/>`,
+  fists: `<g fill="#ffd09b" stroke="#5c2810" stroke-width="2"><circle cx="20" cy="24" r="9"/><circle cx="44" cy="24" r="9"/><circle cx="32" cy="38" r="11"/></g><path d="M12 46L26 36M52 46L38 36M32 10V20" stroke="#ffdd57" stroke-width="3.5" stroke-linecap="round"/>`,
+  bloodsword: `<path d="M47 9L55 17 24 48 16 40z" fill="#d91e49" stroke="#2f0614" stroke-width="2.5"/><path d="M15 39L25 49 14 54 10 50z" fill="#4f1b2e" stroke="#f7c948" stroke-width="2"/><circle cx="42" cy="27" r="3" fill="#ff9eb5"/><circle cx="36" cy="40" r="2.5" fill="#ff4d6d"/>`,
+  scythe: `<path d="M18 54L38 14" stroke="#b096ba" stroke-width="4.5" stroke-linecap="round"/><path d="M16 14C34 4 52 12 52 28C43 21 31 20 22 26z" fill="#e5d4ff" stroke="#31104d" stroke-width="2.5"/>`,
+  dagger: `<path d="M46 12L30 42 22 34z" fill="#c084fc" stroke="#240b38" stroke-width="2.5"/><path d="M18 36L28 46M14 50L22 42" stroke="#7ef9ff" stroke-width="4" stroke-linecap="round"/>`,
+  steelball: `<circle cx="32" cy="32" r="20" fill="#2e9b5c" stroke="#113823" stroke-width="3"/><path d="M14 28C24 14 40 14 50 28M16 38C26 50 38 50 48 38" fill="none" stroke="#c8ff8c" stroke-width="3" stroke-linecap="round"/><circle cx="25" cy="24" r="4" fill="#d8ffdf" opacity="0.7"/>`,
+  gun: `<path d="M10 26H46L54 32H40L36 48H26L28 36H10z" fill="#d4dbe6" stroke="#1a1f29" stroke-width="2.5"/><rect x="14" y="20" width="26" height="6" rx="2" fill="#f7c948" stroke="#1a1f29" stroke-width="2"/><path d="M52 24L58 18M55 30L60 30" stroke="#ff7a45" stroke-width="3" stroke-linecap="round"/>`,
+  spear: `<path d="M12 52L46 18" stroke="#ffe082" stroke-width="4" stroke-linecap="round"/><path d="M54 10L44 28 36 20z" fill="#fff7d6" stroke="#995b00" stroke-width="2"/><circle cx="38" cy="26" r="10" fill="none" stroke="#fff3b0" stroke-width="2" stroke-dasharray="4 3"/>`,
+  potlid: `<ellipse cx="32" cy="34" rx="22" ry="18" fill="#d97b38" stroke="#4a2109" stroke-width="3"/><ellipse cx="32" cy="31" rx="16" ry="12" fill="#f0a05b" opacity="0.65"/><circle cx="32" cy="25" r="5" fill="#703614" stroke="#f7c948" stroke-width="2"/>`,
+  boneshield: `<path d="M32 8L52 16V33C52 45 43 52 32 56C21 52 12 45 12 33V16z" fill="#e8e2d5" stroke="#362c28" stroke-width="3"/><path d="M22 26H42M32 16V44" stroke="#7d6e65" stroke-width="4" stroke-linecap="round"/>`,
+  holyshield: `<path d="M32 8L52 17V32C52 45 43 52 32 56C21 52 12 45 12 32V17z" fill="#ffe794" stroke="#7d5300" stroke-width="3"/><path d="M32 16V46M21 29H43" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`,
+  gate: `<rect x="14" y="10" width="36" height="46" rx="16" fill="#4f2035" stroke="#f7c948" stroke-width="3"/><path d="M32 10V56M22 26V48M42 26V48" stroke="#f7c948" stroke-width="3"/><circle cx="27" cy="36" r="2.5" fill="#fff"/><circle cx="37" cy="36" r="2.5" fill="#fff"/>`,
+  tear: `<path d="M32 10C32 10 49 30 49 41C49 50.4 41.4 56 32 56C22.6 56 15 50.4 15 41C15 30 32 10 32 10z" fill="#64e6ff" stroke="#0c4461" stroke-width="2.5"/><path d="M24 38C24 34 27 29 29 25" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity="0.8"/>`,
+  food: `<path d="M12 36C12 48 52 48 52 36z" fill="#fff4e0" stroke="#703814" stroke-width="2.5"/><path d="M18 36C18 22 46 22 46 36" fill="#ff9f54" stroke="#703814" stroke-width="2.5"/><path d="M26 18C26 14 29 12 29 10M36 18C36 14 39 12 39 10" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`,
+  incense: `<rect x="26" y="42" width="12" height="12" rx="3" fill="#c98d3c" stroke="#47280a" stroke-width="2"/><path d="M32 42V22" stroke="#ffd27a" stroke-width="4" stroke-linecap="round"/><path d="M32 20C28 14 36 12 31 6" fill="none" stroke="#9be2ff" stroke-width="3" stroke-linecap="round"/>`,
+  coin: `<circle cx="32" cy="32" r="20" fill="#f7c948" stroke="#6b4400" stroke-width="3"/><circle cx="32" cy="32" r="14" fill="none" stroke="#fff0aa" stroke-width="2"/><text x="32" y="39" text-anchor="middle" font-size="20" font-weight="800" fill="#6b4400">฿</text>`,
+  hat: `<ellipse cx="32" cy="40" rx="22" ry="7" fill="#3a4c6e" stroke="#e2ecf7" stroke-width="2"/><path d="M18 40L21 16H43L46 40" fill="#2c3e5e" stroke="#e2ecf7" stroke-width="2"/><rect x="20" y="32" width="24" height="5" fill="#f7c948"/>`,
+  chalice: `<path d="M18 14H46L42 32C40 38 24 38 22 32z" fill="#b8173c" stroke="#f7c948" stroke-width="2.5"/><path d="M32 37V50M22 52H42" stroke="#f7c948" stroke-width="4" stroke-linecap="round"/><path d="M24 22C28 19 36 19 40 22" stroke="#ff9cb3" stroke-width="2.5" fill="none"/>`,
+  fireball: `<path d="M32 6C36 18 52 24 50 40C48 50 40 56 32 56C22 56 14 48 14 36C14 26 22 22 26 16C28 19 31 19 32 6z" fill="#ff652f" stroke="#5e1300" stroke-width="2.5"/><path d="M32 24C37 32 42 36 40 45C38 50 26 50 24 44C23 36 28 32 32 24z" fill="#ffe169"/>`,
+  cursefire: `<path d="M32 8C42 20 50 28 48 42C46 52 38 56 32 56C22 56 14 48 16 36C17 26 24 20 32 8z" fill="#9333ea" stroke="#22073b" stroke-width="2.5"/><path d="M32 24C38 33 41 38 38 46C35 50 27 50 25 45C24 38 28 33 32 24z" fill="#e9d5ff"/>`,
+  bolt: `<path d="M37 8L16 34H31L26 56L48 28H33z" fill="#ffe761" stroke="#7d4a00" stroke-width="2.5" stroke-linejoin="round"/>`,
+  stun: `<circle cx="32" cy="32" r="19" fill="none" stroke="#c084fc" stroke-width="5" stroke-dasharray="10 6"/><path d="M22 22L42 42M42 22L22 42" stroke="#ff5e7e" stroke-width="5" stroke-linecap="round"/>`,
+  nova: `<circle cx="32" cy="32" r="13" fill="#fff6c2" stroke="#ffaa00" stroke-width="3"/><g stroke="#ffe066" stroke-width="3.5" stroke-linecap="round"><line x1="32" y1="6" x2="32" y2="15"/><line x1="32" y1="49" x2="32" y2="58"/><line x1="6" y1="32" x2="15" y2="32"/><line x1="49" y1="32" x2="58" y2="32"/><line x1="13" y1="13" x2="20" y2="20"/><line x1="44" y1="44" x2="51" y2="51"/><line x1="51" y1="13" x2="44" y2="20"/><line x1="20" y1="44" x2="13" y2="51"/></g>`,
+  bag: `<path d="M20 22L24 12H40L44 22C50 26 52 38 48 48C45 53 19 53 16 48C12 38 14 26 20 22z" fill="#d99b43" stroke="#472c08" stroke-width="2.5"/><path d="M20 22H44" stroke="#ffe299" stroke-width="3"/><circle cx="32" cy="37" r="6" fill="#ffdf7a"/>`,
+  tag: `<path d="M12 32L32 12H52V32L32 52z" fill="#a855f7" stroke="#2d0a4d" stroke-width="2.5"/><circle cx="42" cy="22" r="4" fill="#fff"/><path d="M24 34L34 24" stroke="#ffe082" stroke-width="3" stroke-linecap="round"/>`,
+  hand: `<path d="M20 50V26C20 22 25 22 25 26V34M25 34V18C25 14 30 14 30 18V32M30 32V16C30 12 35 12 35 16V32M35 32V20C35 16 40 16 40 20V36C40 44 38 50 30 52z" fill="#ffd2ad" stroke="#592e14" stroke-width="2.5"/>`,
+  clock: `<circle cx="32" cy="34" r="19" fill="#2e184f" stroke="#f7c948" stroke-width="3.5"/><path d="M28 10H36M32 10V15" stroke="#f7c948" stroke-width="3.5" stroke-linecap="round"/><path d="M32 22V34L41 39" stroke="#7ef9ff" stroke-width="3.5" stroke-linecap="round" fill="none"/>`,
+  halo: `<ellipse cx="32" cy="18" rx="18" ry="6" fill="none" stroke="#fff3a8" stroke-width="4"/><path d="M32 28C32 28 45 36 45 45C45 52 39 55 32 55C25 55 19 52 19 45C19 36 32 28 32 28z" fill="#ff6b8b" stroke="#fff" stroke-width="2"/>`,
+  lotus: `<path d="M32 12C39 22 39 36 32 46C25 36 25 22 32 12z" fill="#c4f1ff" stroke="#1e4976" stroke-width="2"/><path d="M32 46C20 46 12 36 14 26C22 26 28 34 32 46zM32 46C44 46 52 36 50 26C42 26 36 34 32 46z" fill="#99e2ff" stroke="#1e4976" stroke-width="2"/>`,
+  contract: `<rect x="14" y="10" width="36" height="44" rx="4" fill="#f7ebd2" stroke="#592218" stroke-width="2.5"/><path d="M22 22H42M22 30H42M22 38H34" stroke="#6b3428" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="44" r="5" fill="#d91e49"/>`,
+  form: `<circle cx="32" cy="32" r="21" fill="none" stroke="#ffe082" stroke-width="3" stroke-dasharray="6 4"/><path d="M32 12L38 26L52 32L38 38L32 52L26 38L12 32L26 26z" fill="#ff6b8b" stroke="#fff4cc" stroke-width="2"/>`
+};
+const svgArt = key => `<svg viewBox="0 0 64 64" aria-hidden="true">${ICONS[key] || ICONS.form}</svg>`;
+
+/* =========================================================
+   DATA-DRIVEN REGISTRIES
    ========================================================= */
 const SINS = {
-  pride: { name: '👑 อหังการ', color: '#c99a1e', passive: 'สะท้อนดาเมจ 25% แต่ใช้การ์ดซื้อของไม่ได้', quest: 'สะท้อนดาเมจ 2 ครั้ง → ได้ MP +6 และเงิน +10', goal: 2, qKey: 'reflects' },
-  greed: { name: '💰 โลภะ', color: '#2f9e5b', passive: 'ตีโดนได้เงิน +4 แต่ถือ 30+ จะโดนแรงขึ้น +3', quest: 'สะสมเงินแตะ 35 → ได้ MP +5 และจั่ว 1', goal: 35, qKey: 'gold_peak' },
-  lust:  { name: '💋 ราคะ', color: '#e0488b', passive: '25% ศัตรูหันไปตีคนอื่น แต่เกราะกันน้อยลง 1', quest: 'หลบ/เบี่ยงเป้า 2 ครั้ง → ฟื้น HP +8', goal: 2, qKey: 'dodges' },
-  envy:  { name: '🐍 ริษยา', color: '#1b9aaa', passive: 'เทิร์นละครั้ง สุ่มสลับการ์ดกับเป้าหมาย', quest: 'สลับหรือขโมยการ์ด 2 ครั้ง → ได้เงิน +12', goal: 2, qKey: 'swaps' },
-  glut:  { name: '🍖 ตะกละ', color: '#d9731a', passive: 'กินการ์ดฟื้น HP +6 (อด 3 เทิร์นเสีย 5 HP)', quest: 'กินการ์ด 2 ใบ → ฟื้น HP +6 และ MP +4', goal: 2, qKey: 'eats' },
-  wrath: { name: '🔥 โทสะ', color: '#d33a2c', passive: 'HP ยิ่งน้อยยิ่งตีแรง (ต่ำกว่า 30 มีโอกาสตีมั่ว 20%)', quest: 'ทำดาเมจรวม 25 → บัฟตีครั้งหน้า +4', goal: 25, qKey: 'dmg_dealt' },
-  sloth: { name: '💤 เกียจคร้าน', color: '#6c72c9', passive: 'นอนพักฟื้น HP +8 และ MP +6 ได้', quest: 'นอนพัก 2 ครั้ง → ฟื้น Soul +1 (ไม่เกิน 10)', goal: 2, qKey: 'rests' }
+  pride: { name: 'อหังการ', icon: '👑', color: '#e5b32a', passive: 'สะท้อนดาเมจ 25% แต่ใช้การ์ดซื้อของไม่ได้', quest: 'สะท้อนดาเมจครบ 2 ครั้ง', reward: 'MP +6, เงิน +10', goal: 2, qKey: 'reflects' },
+  greed: { name: 'โลภะ', icon: '💰', color: '#38c76f', passive: 'ตีโดนได้เงิน +4 แต่ถือ 30+ จะโดนแรงขึ้น +3', quest: 'สะสมเงินแตะ 35', reward: 'MP +5, จั่ว 1 ใบ', goal: 35, qKey: 'gold_peak' },
+  lust:  { name: 'ราคะ', icon: '💋', color: '#f05497', passive: '25% เบี่ยงเป้าไปตีคนอื่น แต่เกราะกันน้อยลง 1', quest: 'เบี่ยงเป้าสำเร็จ 2 ครั้ง', reward: 'ฟื้น HP +8', goal: 2, qKey: 'dodges' },
+  envy:  { name: 'ริษยา', icon: '🐍', color: '#27bacb', passive: 'เทิร์นละครั้ง สุ่มสลับการ์ดกับเป้าหมาย', quest: 'สลับหรือขโมยการ์ด 2 ครั้ง', reward: 'เงิน +12', goal: 2, qKey: 'swaps' },
+  glut:  { name: 'ตะกละ', icon: '🍖', color: '#ee8226', passive: 'กินการ์ดฟื้น HP +6 (อด 3 เทิร์นเสีย 5 HP)', quest: 'กินการ์ด 2 ใบ', reward: 'HP +6, MP +4', goal: 2, qKey: 'eats' },
+  wrath: { name: 'โทสะ', icon: '🔥', color: '#ee473a', passive: 'HP ยิ่งน้อยยิ่งตีแรง (ต่ำกว่า 30 มีโอกาสตีมั่ว 20%)', quest: 'ทำดาเมจรวม 25', reward: 'ตีครั้งหน้าแรง +4', goal: 25, qKey: 'dmg_dealt' },
+  sloth: { name: 'เกียจคร้าน', icon: '💤', color: '#7d84e8', passive: 'นอนพักฟื้น HP +8, MP +6 (จั่วช้าลงครึ่งหนึ่ง)', quest: 'นอนพัก 2 ครั้ง', reward: 'ฟื้น Soul +1', goal: 2, qKey: 'rests' }
 };
 
 const FORM_DEFS = {
@@ -222,140 +684,178 @@ const FORM_DEFS = {
 };
 
 const FIELDS = [
-  { id: 'neutral', name: 'ลานประลองโล่ง', desc: 'ไม่มีผลพิเศษ' },
+  { id: 'neutral', name: 'ลานประลองโล่ง', desc: 'สมดุล ไม่มีผลพิเศษ' },
   { id: 'touge', name: 'ทางเขาโทเกะ', desc: 'โจมตี +1 ทุกการโจมตี' },
-  { id: 'black_market', name: 'ตลาดมืดใต้ดิน', desc: 'ได้เงินเพิ่ม +2 เมื่อโจมตีโดน' },
+  { id: 'black_market', name: 'ตลาดมืดใต้ดิน', desc: 'ตีโดนได้เงินพิเศษ +2' },
   { id: 'gate_break', name: 'เขตดันเจี้ยนแตก', desc: 'เวทแรงขึ้น +2' }
 ];
 
 const DAY_CYCLES = ['DAY', 'NIGHT', 'DAWN'];
-const DAY_LABEL = {
-  DAY: 'กลางวัน (สมดุล · ฮีล/เกราะชัด)',
-  NIGHT: 'กลางคืน (มืดตีแรงขึ้น +2 · เสี่ยงสูง)',
-  DAWN: 'เช้ามืด (ตั้งหลัก · ฟื้น MP +1 เมื่อเริ่มเทิร์น)'
+const DAY_META = {
+  DAY:   { icon: '☀️', label: 'กลางวัน', desc: 'สมดุล · ฮีลและเกราะทำงานปกติ' },
+  NIGHT: { icon: '🌙', label: 'กลางคืน', desc: 'ธาตุมืดตีแรงขึ้น +2 · เสี่ยงสูง' },
+  DAWN:  { icon: '🌅', label: 'เช้ามืด', desc: 'ตั้งหลัก · ฟื้น MP +1 เมื่อเริ่มเทิร์น' }
 };
 
 const PRE_ENCOUNTERS = [
-  { id: 'merchant', title: 'คาราวานพ่อค้าเร่', desc: 'เลือกของติดตัวก่อนรับบาปประจำยก', choices: [
-    { label: 'รับเงิน +12', fn: p => { p.g += 12; } },
-    { label: 'รับ MP +6', fn: p => { p.mp += 6; } },
-    { label: 'ฟื้น HP เต็ม +5 โบนัสโล่', fn: p => { p.hp = Math.min(70, p.hp + 5); p.bonusGuard = (p.bonusGuard || 0) + 1; } }
+  { id: 'merchant', title: 'คาราวานพ่อค้าเร่', desc: 'เลือกของติดตัวก่อนลงสนามนรก', choices: [
+    { icon: '💰', label: 'รับเงิน +12', hint: 'เน้นทุนซื้อของ/กันหนี้วิญญาณ', fn: p => { p.g += 12; } },
+    { icon: '💧', label: 'รับ MP +6', hint: 'เน้นเปิดเวท/ร่างแปลงเร็วขึ้น', fn: p => { p.mp += 6; } },
+    { icon: '🛡️', label: 'HP +5 และโล่ +1', hint: 'เพิ่มความอึดถาวรยกนี้', fn: p => { p.hp = Math.min(70, p.hp + 5); p.bonusGuard = (p.bonusGuard || 0) + 1; } }
   ]},
-  { id: 'altar', title: 'แท่นบูชาเลือด', desc: 'แลกเปลี่ยนเล็กน้อยก่อนลงนรก', choices: [
-    { label: 'เสีย 6 HP → ได้ MP +8', fn: p => { p.hp = Math.max(10, p.hp - 6); p.mp += 8; } },
-    { label: 'จ่ายเงิน 8 → ได้เงินคืนสุ่ม 4–18', fn: p => { p.g = Math.max(0, p.g - 8) + 4 + Math.floor(Math.random() * 15); } },
-    { label: 'ไม่ยุ่ง (ปลอดภัย)', fn: () => {} }
+  { id: 'altar', title: 'แท่นบูชาเลือด', desc: 'แลกเปลี่ยนโชคชะตาก่อนรับบาป', choices: [
+    { icon: '🩸', label: 'เสีย 6 HP → MP +8', hint: 'สายรุกจู่โจมเปิดเกม', fn: p => { p.hp = Math.max(10, p.hp - 6); p.mp += 8; } },
+    { icon: '🎲', label: 'จ่าย 8 → สุ่มเงิน 4–18', hint: 'เสี่ยงดวงแบบ Pure RNG', fn: p => { p.g = Math.max(0, p.g - 8) + 4 + Math.floor(Math.random() * 15); } },
+    { icon: '🕯️', label: 'ไม่ยุ่ง (ปลอดภัย)', hint: 'รับ HP +2 แบบปลอดภัย', fn: p => { p.hp = Math.min(70, p.hp + 2); } }
+  ]},
+  { id: 'rift', title: 'รอยแยกมิติ', desc: 'พลังงานข้ามโลกไหลผ่านตัวคุณ', choices: [
+    { icon: '🦇', label: 'รับแท็ก Blood + MP +2', hint: 'ปลดทางเข้าสู่ Alucard', fn: p => { p.tags.blood = 1; p.mp += 2; } },
+    { icon: '💎', label: 'รับแท็ก JoJo + เงิน +4', hint: 'ปลดทางเข้าสู่ Kars', fn: p => { p.tags.jojo = 1; p.g += 4; } },
+    { icon: '⚡', label: 'รับแท็ก Honkai + MP +3', hint: 'ปลดทางเข้าสู่ Herrscher', fn: p => { p.tags.honkai = 1; p.mp += 3; } }
   ]}
 ];
 
 const CARDS = [
-  ['atk','มีดสนิม',6,5,0,{el:'phys'}],
-  ['atk','โซ่ตรวน',9,4,0,{el:'phys'}],
-  ['atk','สามง่าม',12,3,0,{el:'phys'}],
-  ['atk','หมัดรัวห้าครั้ง',3,3,0,{n:5,el:'phys'}],
-  ['atk','ดาบดูดโลหิต',7,3,0,{drain:.5,tag:'blood',el:'dark'}],
-  ['atk','เคียวยมทูต',11,2,0,{el:'dark',tag:'blood'}],
-  ['atk','มีดกรีดวิญญาณ',8,3,0,{el:'dark'}],
-  ['atk','ลูกเหล็ก Gyro',7,2,0,{el:'phys',tag:'jojo'}],
-  ['atk','หอก Gungnir',10,2,2,{el:'light',tag:'honkai'}],
-  ['def','ฝาหม้อทองแดง',5,5,0,{el:'phys'}],
-  ['def','เกราะกระดูก',9,3,0,{el:'phys'}],
-  ['def','ผ้าคลุมศักดิ์สิทธิ์',8,3,0,{el:'light'}],
-  ['def','บานประตูนรก',15,1,0,{el:'phys'}],
-  ['heal','น้ำตาเทวดา',11,3,0,{el:'light'}],
-  ['heal','อาหาร Tonio',9,2,0,{el:'light',tag:'jojo'}],
-  ['mp','ธูปเก่า',8,3,0,{el:'light'}],
-  ['gold','เบี้ยปากผี',12,2,0,{el:'phys'}],
-  ['gold','กองทุน Speedwagon',14,2,0,{el:'phys',tag:'jojo'}],
-  ['sac','สังเวยเลือด',12,2,0,{tag:'blood',el:'dark'}],
-  ['spell','ไฟอเวจี',11,3,7,{el:'fire'}],
-  ['spell','เปลวสาปแช่ง',13,2,0,{hp:7,el:'dark'}],
-  ['spell','อสนีกลางกบาล',16,1,12,{el:'light'}],
-  ['spell','คำสาปอัมพาต',4,1,6,{soul:1,skip:1,el:'dark'}],
-  ['aoe','ระเบิดแสง',8,2,8,{el:'light'}],
-  ['buy','ซื้อของโจร',8,2,0,{el:'phys'}],
-  ['sell','ยัดขายของสาป',8,2,0,{el:'dark'}],
-  ['steal','ล้วงกระเป๋า',0,3,2,{el:'phys'}],
-  ['time','หยุดเวลา',0,1,11,{soul:2,once:1,el:'dark'}],
-  ['ward','อาลัยก่อนตาย',0,2,0,{soul:1,el:'light'}],
-  ['soulheal','ชำระวิญญาณ',2,1,4,{el:'light'}],
-  ['soulsell','ขายวิญญาณ',15,2,0,{el:'dark'}]
+  ['atk','มีดสนิม',6,4,0,{el:'phys',art:'blade'}],
+  ['atk','โซ่ตรวน',9,4,0,{el:'phys',art:'chain'}],
+  ['atk','สามง่าม',12,3,0,{el:'phys',art:'trident'}],
+  ['atk','หมัดรัวห้าครั้ง',3,3,0,{n:5,el:'phys',art:'fists'}],
+  ['atk','ดาบดูดโลหิต',7,3,0,{drain:.5,tag:'blood',el:'dark',art:'bloodsword'}],
+  ['atk','เคียวยมทูต',11,2,0,{el:'dark',tag:'blood',art:'scythe'}],
+  ['atk','มีดกรีดวิญญาณ',8,3,0,{el:'dark',art:'dagger'}],
+  ['atk','Jackal & Casull',10,2,1,{el:'dark',tag:'blood',art:'gun'}],
+  ['atk','ลูกเหล็ก Gyro',8,3,0,{el:'phys',tag:'jojo',art:'steelball'}],
+  ['atk','หอก Gungnir',10,2,2,{el:'light',tag:'honkai',art:'spear'}],
+  ['def','ฝาหม้อทองแดง',5,5,0,{el:'phys',art:'potlid'}],
+  ['def','เกราะกระดูก',9,3,0,{el:'phys',art:'boneshield'}],
+  ['def','ผ้าคลุมศักดิ์สิทธิ์',8,3,0,{el:'light',art:'holyshield'}],
+  ['def','บานประตูนรก',15,1,0,{el:'phys',art:'gate'}],
+  ['heal','น้ำตาเทวดา',11,3,0,{el:'light',art:'tear'}],
+  ['heal','อาหาร Tonio',10,2,0,{el:'light',tag:'jojo',art:'food'}],
+  ['mp','ธูปเก่า',8,3,0,{el:'light',art:'incense'}],
+  ['gold','เบี้ยปากผี',12,2,0,{el:'phys',art:'coin'}],
+  ['gold','กองทุน Speedwagon',14,2,0,{el:'phys',tag:'jojo',art:'hat'}],
+  ['sac','สังเวยเลือด',12,2,0,{tag:'blood',el:'dark',art:'chalice'}],
+  ['spell','ไฟอเวจี',11,3,7,{el:'fire',art:'fireball'}],
+  ['spell','เปลวสาปแช่ง',13,2,0,{hp:7,el:'dark',art:'cursefire'}],
+  ['spell','อสนีกลางกบาล',16,1,12,{el:'light',art:'bolt'}],
+  ['spell','คำสาปอัมพาต',4,1,6,{soul:1,skip:1,el:'dark',art:'stun'}],
+  ['aoe','ระเบิดแสง',8,2,8,{el:'light',art:'nova'}],
+  ['buy','ซื้อของโจร',8,2,0,{el:'phys',art:'bag'}],
+  ['sell','ยัดขายของสาป',8,2,0,{el:'dark',art:'tag'}],
+  ['steal','ล้วงกระเป๋า',0,3,2,{el:'phys',art:'hand'}],
+  ['time','หยุดเวลา',0,1,11,{soul:2,once:1,el:'dark',art:'clock'}],
+  ['ward','อาลัยก่อนตาย',0,2,0,{soul:1,el:'light',art:'halo'}],
+  ['soulheal','ชำระวิญญาณ',2,1,4,{el:'light',art:'lotus'}],
+  ['soulsell','ขายวิญญาณ',15,2,0,{el:'dark',art:'contract'}]
 ];
 
 const DESC = {
-  atk: v => 'โจมตี ' + v,
-  def: v => 'ป้องกัน ' + v,
-  heal: v => 'ฟื้น HP ' + v,
-  mp: v => 'เพิ่ม MP ' + v,
-  gold: v => 'ได้เงิน ' + v,
-  sac: v => 'เสีย 6 HP → MP +' + v,
-  spell: v => 'เวท ' + v + ' (กันไม่ได้)',
-  aoe: v => 'ตีทุกคน ' + v,
-  buy: v => 'จ่าย ' + v + ' สุ่มเอาการ์ดเป้า',
-  sell: v => 'เป้าจ่าย ' + v + ' และเจ็บ 4',
-  steal: () => 'ขโมยการ์ดสุ่ม 1 ใบ',
-  time: () => 'ได้เล่นอีกเทิร์น',
-  ward: () => 'ตาย HP ครั้งหน้าฟื้น 12',
-  soulheal: v => 'ฟื้นวิญญาณ +' + v,
-  soulsell: v => 'เสีย 2 วิญญาณ → เงิน +' + v
+  atk: v => 'โจมตี ' + v, def: v => 'ป้องกัน ' + v, heal: v => 'ฟื้น HP +' + v, mp: v => 'เพิ่ม MP +' + v,
+  gold: v => 'ได้เงิน +' + v, sac: v => 'เสีย 6 HP → MP +' + v, spell: v => 'เวท ' + v + ' (กันไม่ได้)',
+  aoe: v => 'ตีทุกคน ' + v, buy: v => 'จ่าย ' + v + ' สุ่มเอาการ์ดเป้า', sell: v => 'เป้าจ่าย ' + v + ' และเจ็บ 4',
+  steal: () => 'ขโมยการ์ดสุ่ม 1 ใบ', time: () => 'ได้เล่นต่ออีก 1 เทิร์น', ward: () => 'ตาย HP ครั้งหน้าฟื้น 12',
+  soulheal: v => 'ฟื้น Soul +' + v, soulsell: v => 'เสีย 2 Soul → เงิน +' + v
 };
 
-const EL_COLOR = { phys: '#b096ba', dark: '#c084fc', light: '#ffe082', fire: '#ff7043' };
-const EL_NAME = { phys: 'กายภาพ', dark: 'มืด (เฉือน Soul)', light: 'แสง (กัน Soul)', fire: 'ไฟ' };
+const EL_INFO = {
+  phys:  { name: 'กายภาพ', color: '#9eb1c4', bg: 'linear-gradient(155deg,#3f4f61 0%,#1f2630 100%)', desc: 'โจมตี/ป้องกันมาตรฐาน ไม่มีโบนัสเวลา' },
+  dark:  { name: 'มืด', color: '#c084fc', bg: 'linear-gradient(155deg,#52267a 0%,#1b0d2c 100%)', desc: 'เข้าเนื้อทุก 10 แต้มเฉือน Soul -1 (กลางคืน +2)' },
+  light: { name: 'แสง', color: '#ffe082', bg: 'linear-gradient(155deg,#826218 0%,#2d210b 100%)', desc: 'เกราะสายแสงกันการเฉือน Soul จากธาตุมืดได้' },
+  fire:  { name: 'ไฟ', color: '#ff7a45', bg: 'linear-gradient(155deg,#8c2d14 0%,#300e09 100%)', desc: 'เวทรุนแรงทะลุเกราะพื้นฐาน' }
+};
+const TYPE_BADGE_BG = {
+  atk: '#c92a49', def: '#1f8a9c', heal: '#22a06b', mp: '#1f70c9',
+  gold: '#b88212', sac: '#8d2459', spell: '#7c3aed', aoe: '#d97706',
+  buy: '#0e7490', sell: '#9d174d', steal: '#4f46e5', time: '#6d28d9',
+  ward: '#ca8a04', soulheal: '#0ea5e9', soulsell: '#991b1b'
+};
+function statBadge(c) {
+  const [k, , v, , , X={}] = c;
+  if (k === 'atk') return X.n ? `${X.n}×${v}` : `ATK ${v}`;
+  if (k === 'def') return `DEF ${v}`;
+  if (k === 'heal') return `HP +${v}`;
+  if (k === 'mp') return `MP +${v}`;
+  if (k === 'gold') return `+$${v}`;
+  if (k === 'sac') return `MP +${v}`;
+  if (k === 'spell') return `SPL ${v}`;
+  if (k === 'aoe') return `AOE ${v}`;
+  if (k === 'buy') return `BUY $${v}`;
+  if (k === 'sell') return `SELL $${v}`;
+  if (k === 'steal') return 'STEAL';
+  if (k === 'time') return 'EXTRA';
+  if (k === 'ward') return 'REVIVE';
+  if (k === 'soulheal') return `SOUL +${v}`;
+  if (k === 'soulsell') return `+$${v}`;
+  return k.toUpperCase();
+}
+
 const SHOP_ITEMS = [
-  { id: 'hp_pot', name: 'ยาเลือดนรก', cost: 12, desc: 'ฟื้น HP +15', fn: p => heal(p, 15) },
-  { id: 'mp_pot', name: 'ธูปเข้มข้น', cost: 10, desc: 'เพิ่ม MP +8', fn: p => { p.mp += 8; } },
-  { id: 'reroll', name: 'รีโรลมือ 1 ใบ', cost: 8, desc: 'สุ่มเปลี่ยนการ์ดที่เลือก/ใบแรก', fn: p => { if (p.hand.length) { p.hand[0] = rand(DECK); } } },
-  { id: 'soul_drop', name: 'เศษแสงบริสุทธิ์', cost: 28, desc: 'ฟื้น Soul +1 (สูงสุด 10)', fn: p => { p.soul = Math.min(10, p.soul + 1); } }
+  { id: 'hp_pot', icon: '🧪', name: 'ยาเลือดนรก', cost: 12, desc: 'ฟื้น HP +16', fn: p => heal(p, 16) },
+  { id: 'mp_pot', icon: '🪔', name: 'ธูปเข้มข้น', cost: 10, desc: 'เพิ่ม MP +8', fn: p => { p.mp += 8; } },
+  { id: 'reroll', icon: '🔄', name: 'รีโรลการ์ด', cost: 8, desc: 'สุ่มเปลี่ยนใบที่เลือกอยู่ (หรือใบแรก)', fn: (p, idx) => { if (p.hand.length) p.hand[idx >= 0 && idx < p.hand.length ? idx : 0] = rand(DECK); } },
+  { id: 'shield_up', icon: '🛡️', name: 'ตราโล่นรก', cost: 14, desc: 'เกราะกัน +1 ถาวรยกนี้ (สูงสุด +3)', ok: p => (p.bonusGuard || 0) < 3, fn: p => { p.bonusGuard = Math.min(3, (p.bonusGuard || 0) + 1); } },
+  { id: 'tag_box', icon: '🎁', name: 'กล่องสุ่มสายพลัง', cost: 16, desc: 'สุ่มการ์ดที่มีแท็ก blood/jojo/honkai 1 ใบ', fn: (p, idx) => {
+      const tagged = CARDS.filter(c => (c[5]||{}).tag);
+      const pick = rand(tagged);
+      if (p.hand.length < 7) p.hand.push(pick);
+      else p.hand[idx >= 0 && idx < p.hand.length ? idx : 0] = pick;
+  }},
+  { id: 'soul_drop', icon: '✨', name: 'เศษแสงบริสุทธิ์', cost: 28, desc: 'ฟื้น Soul +1 (สูงสุด 10)', ok: p => p.soul < 10, fn: p => { p.soul = Math.min(10, p.soul + 1); } }
 ];
 
 const BOT_NAMES = ['ไอ้ดำ', 'เจ๊หมวย', 'ลุงชัย', 'น้องฝน', 'พี่ต้น', 'ยายแต๋ว'];
 const DECK = CARDS.flatMap(c => Array(c[3]).fill(c));
-const rand = a => a[Math.random() * a.length | 0];
 const aimed = c => ['atk', 'spell', 'buy', 'sell', 'steal'].includes(c[0]);
-const $ = id => document.getElementById(id);
-const wait = ms => new Promise(r => setTimeout(r, ms));
 
 /* =========================================================
-   WEB AUDIO SFX (ไม่ต้องพึ่งไฟล์เสียงภายนอก)
+   WEB AUDIO SFX (พร้อมตัวปรับระดับเสียง Volume Slider)
    ========================================================= */
-let soundOn = true, audioCtx = null;
-function beep(freq = 440, dur = 0.08, type = 'triangle', vol = 0.08) {
-  if (!soundOn) return;
+let volume = 0.55, muted = false, audioCtx = null;
+function beep(freq = 440, dur = 0.08, type = 'triangle', gain = 0.14) {
+  if (muted || volume <= 0) return;
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = type; o.frequency.value = freq; g.gain.value = vol;
+    o.type = type; o.frequency.value = freq; g.gain.value = gain * volume;
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
     o.connect(g); g.connect(audioCtx.destination);
     o.start(); o.stop(audioCtx.currentTime + dur);
   } catch (e) {}
 }
 const SFX = {
-  draw: () => beep(520, 0.05, 'sine', 0.05),
-  hit: () => beep(180, 0.12, 'sawtooth', 0.09),
-  block: () => beep(360, 0.08, 'square', 0.06),
-  dark: () => beep(110, 0.22, 'sawtooth', 0.1),
-  form: () => { beep(440, 0.1, 'triangle', 0.08); setTimeout(() => beep(660, 0.15, 'triangle', 0.08), 80); },
-  win: () => { beep(523, 0.1); setTimeout(() => beep(659, 0.1), 100); setTimeout(() => beep(784, 0.2), 200); }
+  click: () => beep(640, 0.035, 'sine', 0.06),
+  draw: () => beep(520, 0.055, 'sine', 0.08),
+  hit: () => { beep(170, 0.12, 'sawtooth', 0.16); setTimeout(() => beep(98, 0.1, 'square', 0.1), 40); },
+  block: () => beep(390, 0.09, 'square', 0.11),
+  dark: () => { beep(130, 0.24, 'sawtooth', 0.17); beep(92, 0.3, 'triangle', 0.13); },
+  form: () => { beep(440, 0.1, 'triangle', 0.14); setTimeout(() => beep(660, 0.13, 'triangle', 0.14), 80); setTimeout(() => beep(880, 0.2, 'sine', 0.14), 160); },
+  win: () => { beep(523, 0.11); setTimeout(() => beep(659, 0.11), 100); setTimeout(() => beep(784, 0.12), 200); setTimeout(() => beep(1046, 0.25), 310); }
 };
-function toggleSound() {
-  soundOn = !soundOn;
-  $('sound-btn').textContent = soundOn ? '🔊 เสียง: เปิด' : '🔇 เสียง: ปิด';
+function syncVolUI() {
+  const ico = document.querySelector('#topbar .vol-wrap button');
+  if (ico) ico.textContent = (muted || volume === 0) ? '🔇' : '🔊';
+  document.querySelectorAll('.vol-slider').forEach(el => { if (document.activeElement !== el) el.value = muted ? 0 : volume; });
 }
+function setVolume(v) { volume = Math.max(0, Math.min(1, +v)); muted = volume === 0; syncVolUI(); }
+function toggleMute() { muted = !muted; syncVolUI(); }
 
 /* =========================================================
    GAME STATE
    ========================================================= */
+let screenMode = 'menu'; // 'menu' | 'join' | 'lobby' | 'game'
 let P = null, cur = null, done = null, ask = null, skilled = false;
-let logs = [], lastAction = null, round = 0, stats = {};
-let over = true, mode = 'menu', net = null, hostConn = null;
+let logs = [], miracles = [], lastAction = null, fxSeq = 0, lastFx = null;
+let round = 0, turnCount = 0, stats = {}, elimOrder = [];
+let over = true, net = null, hostConn = null, netStatus = '';
 let myName = '', code = '', lobby = [], botsN = 3, sel = null;
+let sideTab = 'log', bibleTab = 'rules', lastView = null, seenFx = 0;
 let settings = { timeCycle: true, randomField: true, preEncounter: true };
 let world = { time: 'DAY', turnInCycle: 0, field: FIELDS[0] };
-let pendingEnc = null;
+let pendingEncMap = null;
 
 const up = p => p.hp > 0 && p.soul > 0;
-const alive = () => P.filter(up);
+const alive = () => P ? P.filter(up) : [];
 const foes = p => alive().filter(x => x !== p);
 const fm = (p, k) => (p.form && p.form.mod[k]) || 0;
 const can = (p, c) => {
@@ -367,13 +867,17 @@ const can = (p, c) => {
     && !(c[0] === 'buy' && p.sin === 'pride')
     && !(c[0] === 'soulsell' && p.soul <= 2);
 };
-function log(t) { logs = [t, ...logs].slice(0, 18); sync(); }
+function pushLog(text, kind = '') { logs = [{ text, kind }, ...logs].slice(0, 32); sync(); }
+function pushFX(text) { fxSeq++; lastFx = { seq: fxSeq, text }; }
 function heal(p, n) { p.hp = Math.min(70, p.hp + n); }
+function recordElim(p) { if (!up(p) && !elimOrder.includes(p.n)) elimOrder.push(p.n); }
 function chk(p) {
   if (p.hp <= 0 && p.soul > 0 && p.rev) {
     p.rev = 0; p.hp = 12;
-    log('✨ ' + p.n + ' ฟื้นคืนชีพด้วยอาลัยก่อนตาย!');
+    pushFX('✨ ' + p.n + ' ฟื้นคืนชีพ!');
+    pushLog('✨ ' + p.n + ' ฟื้นคืนชีพด้วยอาลัยก่อนตาย (HP 12)', 'good');
   }
+  recordElim(p);
 }
 function checkQuest(p, key, inc = 1) {
   if (!p.sin || p.qDone) return;
@@ -389,32 +893,32 @@ function checkQuest(p, key, inc = 1) {
     if (p.sin === 'glut') { heal(p, 6); p.mp += 4; }
     if (p.sin === 'wrath') { p.nextAtkBonus = (p.nextAtkBonus || 0) + 4; }
     if (p.sin === 'sloth') { p.soul = Math.min(10, p.soul + 1); }
-    log('🏆 ' + p.n + ' ทำเควสต์บาป ' + s.name + ' สำเร็จ! รับรางวัลแล้ว');
+    pushFX('🏆 ' + p.n + ' เควสต์บาปสำเร็จ!');
+    pushLog('🏆 ' + p.n + ' ทำเควสต์บาป ' + s.name + ' สำเร็จ! รับ ' + s.reward, 'good');
   }
 }
 function draw(p) {
   if (p.sin === 'sloth' && (p.lazy = !p.lazy)) return;
   if (p.hand.length < 7) p.hand.push(rand(DECK));
 }
-function useCard(p, c) {
-  const idx = p.hand.indexOf(c);
-  if (idx >= 0) p.hand.splice(idx, 1);
-  draw(p);
-}
+function useCardAt(p, idx) { if (idx >= 0 && idx < p.hand.length) p.hand.splice(idx, 1); draw(p); }
 function pay(p, n) {
   const m = Math.min(p.g, n); p.g -= m;
   if (n > m) {
     const s = Math.ceil((n - m) / 5);
     p.soul = Math.max(0, p.soul - s);
-    log('👻 ' + p.n + ' เงินไม่พอ เสียวิญญาณ ' + s);
-    SFX.dark();
+    pushFX('👻 ' + p.n + ' วิญญาณ -' + s);
+    pushLog('👻 ' + p.n + ' เงินขาด ' + (n - m) + ' → ถูกดูดวิญญาณ -' + s, 'soul');
+    SFX.dark(); chk(p);
   }
 }
+function sinAwakeReady(p) { return !!(p.qDone || p.hp <= 45 || turnCount >= Math.ceil(P.length * 1.5)); }
 function getForms(p) {
-  const list = [{ id: 'sin_' + p.sin, ...FORM_DEFS['sin_' + p.sin] }];
-  if (p.tags.blood) list.push({ id: 'blood_release', ...FORM_DEFS.blood_release });
-  if (p.tags.jojo) list.push({ id: 'jojo_kars', ...FORM_DEFS.jojo_kars });
-  if (p.tags.honkai) list.push({ id: 'honkai_herrscher', ...FORM_DEFS.honkai_herrscher });
+  const sinId = 'sin_' + p.sin;
+  const list = [{ id: sinId, ...FORM_DEFS[sinId], unlocked: sinAwakeReady(p), lockHint: 'ปลดเมื่อเควสต์สำเร็จ / HP≤45 / รอบ 2+' }];
+  if (p.tags.blood) list.push({ id: 'blood_release', ...FORM_DEFS.blood_release, unlocked: true });
+  if (p.tags.jojo) list.push({ id: 'jojo_kars', ...FORM_DEFS.jojo_kars, unlocked: true });
+  if (p.tags.honkai) list.push({ id: 'honkai_herrscher', ...FORM_DEFS.honkai_herrscher, unlocked: true });
   return list;
 }
 function fcost(p, f) {
@@ -422,6 +926,7 @@ function fcost(p, f) {
   return { hp: (f.cost.hp || 0) + 2 * u, mp: f.cost.mp || 0, soul: f.cost.soul || 0 };
 }
 function fok(p, f) {
+  if (!f.unlocked) return false;
   const c = fcost(p, f);
   return !p.form && !(p.fcd[f.id] > 0) && p.hp > c.hp && p.mp >= c.mp && p.soul > c.soul;
 }
@@ -431,304 +936,351 @@ function useForm(p, f) {
   p.fuse[f.id] = (p.fuse[f.id] || 0) + 1;
   p.form = { id: f.id, name: f.name, t: f.dur, mod: f.mod };
   p.fcd[f.id] = f.dur + f.cd;
-  lastAction = { from: p.n, to: p.n, cardName: f.name, detail: f.desc };
-  log('🌀 ' + p.n + ' เปิดร่าง ' + f.name);
+  lastAction = { from: p.n, fromSin: p.sin, to: p.n, toSin: p.sin, cardName: f.name, art: 'form', el: 'gold', detail: f.desc, math: `เปิดร่าง ${f.dur} เทิร์น · จ่าย HP ${c.hp} MP ${c.mp}${c.soul ? ' Soul ' + c.soul : ''}` };
+  miracles = [{ who: p.n, title: f.name, detail: f.desc }, ...miracles].slice(0, 14);
+  pushFX('🌀 ' + f.name + '!');
+  pushLog('🌀 ' + p.n + ' เปิดร่าง ' + f.name + ' (' + f.desc + ')', 'form');
   SFX.form();
 }
 
 /* =========================================================
-   COMBAT & ACTIONS (กันหลายฮิตทีละฮิต + แยกวิญญาณอาฆาต)
+   COMBAT & ACTIONS
    ========================================================= */
-async function attack(a, t, v, block, x = {}) {
+async function attack(a, t, v, block, x = {}, hitLabel = '', cardName = '', art = 'blade') {
   if (!up(t)) return;
   if (t.sin === 'lust' && Math.random() < 0.25) {
     const o = foes(a).filter(z => z !== t);
     if (o.length) {
-      checkQuest(t, 'dodges', 1);
-      t = rand(o);
-      log('💋 เสน่ห์ราคะเบี่ยงเป้าไปโดน ' + t.n);
+      checkQuest(t, 'dodges', 1); t = rand(o);
+      pushLog('💋 เสน่ห์ราคะเบี่ยงเป้าไปโดน ' + t.n, 'soul');
     }
   }
-  let guard = 0, lg = false;
+  let guard = 0, lg = false, defName = '';
   if (block) {
     const di = t.hand.map((c, i) => c[0] === 'def' ? i : -1).filter(i => i >= 0);
-    let d = null;
+    let dIdx = -1;
     if (di.length) {
       if (t.kind !== 'bot') {
-        const i = await new Promise(r => {
-          ask = { p: t, text: a.n + ' โจมตีคุณ ' + v + ' (กันทีละฮิต) จะใช้ใบไหนกัน?', defs: di, r };
-          sync();
-        });
+        const i = await new Promise(r => { ask = { p: t, attacker: a.n, cardName, dmg: v, hitLabel, defs: di, r }; sync(); });
         ask = null;
-        d = t.hand[i] && t.hand[i][0] === 'def' ? t.hand[i] : null;
+        if (i !== null && t.hand[i] && t.hand[i][0] === 'def') dIdx = i;
       } else {
-        d = di.map(i => t.hand[i]).sort((q, w) => w[2] - q[2])[0];
+        dIdx = di.sort((q, w) => t.hand[w][2] - t.hand[q][2])[0];
       }
     }
-    if (d) {
+    if (dIdx >= 0) {
+      const d = t.hand[dIdx]; defName = d[1];
       guard = Math.max(0, d[2] + fm(t, 'guard') + (t.bonusGuard || 0) - (t.sin === 'lust' ? 1 : 0));
       lg = (d[5] || {}).el === 'light';
-      useCard(t, d);
-      log('🛡️ ' + t.n + ' ยก ' + d[1] + ' กันได้ ' + guard);
+      useCardAt(t, dIdx);
+      pushLog(`🛡️ ${t.n} ใช้ ${defName} กันได้ ${guard}` + (lg ? ' (แสงกันมืด)' : ''), 'good');
       SFX.block();
     }
   }
-  let dmg = v + (world.field.id === 'touge' ? 1 : 0);
-  if (x.el === 'dark' && world.time === 'NIGHT') dmg += 2;
-  let n = Math.max(0, dmg - guard);
+  let raw = v + (world.field.id === 'touge' ? 1 : 0);
+  if (x.el === 'dark' && world.time === 'NIGHT') raw += 2;
+  let n = Math.max(0, raw - guard);
   if (n && t.sin === 'greed' && t.g >= 30) n += 3;
   t.hp = Math.max(0, t.hp - n);
   checkQuest(a, 'dmg_dealt', n);
-  log('💥 ' + t.n + ' เสีย ' + n + ' HP');
-  if (n > 0) SFX.hit();
+  const mathTxt = `${hitLabel ? hitLabel + ' · ' : ''}พลัง ${raw}${guard ? ` - ป้องกัน ${guard}` : ''} = เสีย ${n} HP` + (defName ? ` (${defName})` : '');
+  lastAction = { from: a.n, fromSin: a.sin, to: t.n, toSin: t.sin, cardName: cardName || 'โจมตี', art, el: x.el || 'phys', detail: mathTxt, math: mathTxt };
+  pushLog(`💥 ${t.n} ${mathTxt}`, 'dmg');
+  if (n > 0) { SFX.hit(); pushFX(`-${n} HP`); } else { pushFX('🛡️ BLOCKED!'); }
 
   const rf = (t.sin === 'pride' ? 0.25 : 0) + fm(t, 'reflect');
   const dr = (x.drain || 0) + fm(a, 'drain');
   if (n && rf) {
-    const rDmg = Math.ceil(n * rf);
-    a.hp = Math.max(0, a.hp - rDmg);
-    checkQuest(t, 'reflects', 1);
-    log('🪞 สะท้อน ' + rDmg + ' HP ใส่ ' + a.n);
+    const rDmg = Math.ceil(n * rf); a.hp = Math.max(0, a.hp - rDmg);
+    checkQuest(t, 'reflects', 1); pushLog(`🪞 ${t.n} สะท้อน ${rDmg} HP ใส่ ${a.n}`, 'dmg');
   }
-  if (n && dr) heal(a, Math.ceil(n * dr));
+  if (n && dr) {
+    const h = Math.ceil(n * dr); heal(a, h); pushLog(`🩸 ${a.n} ดูดเลือดฟื้น +${h} HP`, 'good');
+  }
   if (n && x.el === 'dark' && !lg) {
     const s = Math.floor(n / 10);
     if (s) {
-      t.soul = Math.max(0, t.soul - s);
-      log('👻 ความมืดเฉือนวิญญาณ ' + t.n + ' -' + s);
-      SFX.dark();
+      t.soul = Math.max(0, t.soul - s); pushFX(`👻 วิญญาณ -${s}`);
+      pushLog(`👻 ความมืดเฉือนวิญญาณ ${t.n} -${s}`, 'soul'); SFX.dark();
     }
   }
   if (n && a.sin === 'greed') {
-    const gain = Math.min(4, t.g) + (world.field.id === 'black_market' ? 2 : 0);
-    t.g = Math.max(0, t.g - Math.min(4, t.g));
-    a.g += gain;
-    checkQuest(a, 'gold_peak');
+    const taken = Math.min(4, t.g), bonus = world.field.id === 'black_market' ? 2 : 0;
+    t.g = Math.max(0, t.g - taken); a.g += taken + bonus; checkQuest(a, 'gold_peak');
   }
   chk(t); chk(a);
 }
 
-async function play(p, c, t) {
+async function playCard(p, idx, t) {
+  const c = p.hand[idx]; if (!c) return;
   const [k, name, v, , cost] = c, X = c[5] || {};
-  useCard(p, c);
+  useCardAt(p, idx);
   p.mp -= cost || 0; p.hp = Math.max(0, p.hp - (X.hp || 0)); p.soul = Math.max(0, p.soul - (X.soul || 0));
   if (X.once) p.once[name] = 1;
   if (X.tag) p.tags[X.tag] = 1;
-  lastAction = { from: p.n, to: t ? t.n : 'ตัวเอง/ทั้งโต๊ะ', cardName: name, detail: DESC[k](v) };
-  log(p.n + ' ใช้ ' + name + (t ? ' ใส่ ' + t.n : ''));
+  lastAction = { from: p.n, fromSin: p.sin, to: t ? t.n : 'ตัวเอง/ทั้งโต๊ะ', toSin: t ? t.sin : p.sin, cardName: name, art: X.art || 'form', el: X.el || 'phys', detail: DESC[k](v), math: cost ? `ใช้ MP ${cost}` : '' };
+  if (['aoe', 'time', 'ward', 'soulheal', 'soulsell', 'sac'].includes(k)) {
+    miracles = [{ who: p.n, title: name, detail: DESC[k](v) }, ...miracles].slice(0, 14);
+  }
+  pushLog(`${p.n} ใช้ ${name}` + (t ? ` ใส่ ${t.n}` : ''), X.el === 'dark' ? 'soul' : '');
   SFX.draw();
 
   if (k === 'atk') {
-    let x = v + fm(p, 'atk') + (p.nextAtkBonus || 0);
-    p.nextAtkBonus = 0;
+    let x = v + fm(p, 'atk') + (p.nextAtkBonus || 0); p.nextAtkBonus = 0;
     if (p.sin === 'wrath') {
       x += Math.max(0, ((60 - p.hp) / 10) | 0);
-      if (p.hp < 30 && Math.random() < 0.2 && foes(p).length) {
-        t = rand(foes(p));
-        log('🔥 โทสะคลั่ง! หันไปตี ' + t.n);
-      }
+      if (p.hp < 30 && Math.random() < 0.2 && foes(p).length) { t = rand(foes(p)); pushLog(`🔥 โทสะคลั่ง! หันไปตี ${t.n}`, 'dmg'); }
     }
-    for (let i = 0; i < (X.n || 1) && up(t); i++) await attack(p, t, x, true, X);
+    const hits = X.n || 1;
+    for (let i = 0; i < hits && up(t); i++) await attack(p, t, x, true, X, hits > 1 ? `ฮิต ${i+1}/${hits}` : '', name, X.art);
   }
   if (k === 'spell') {
     const sv = v + fm(p, 'atk') + (world.field.id === 'gate_break' ? 2 : 0);
-    await attack(p, t, sv, false, X);
-    if (X.skip && up(t)) t.skip = X.skip;
+    await attack(p, t, sv, false, X, 'เวททะลุเกราะ', name, X.art);
+    if (X.skip && up(t)) { t.skip = X.skip; pushLog(`⛓️ ${t.n} ติดอัมพาต ${X.skip} เทิร์น`, 'soul'); }
   }
-  if (k === 'aoe') for (const f of foes(p)) await attack(p, f, v, true, X);
+  if (k === 'aoe') for (const f of foes(p)) await attack(p, f, v, true, X, 'ตีหมู่', name, X.art);
   if (k === 'buy') {
     pay(p, v); t.g += v;
-    if (t.hand.length) { p.hand.push(t.hand.splice(Math.random() * t.hand.length | 0, 1)[0]); draw(t); }
+    if (t.hand.length) {
+      const taken = t.hand.splice(Math.random() * t.hand.length | 0, 1)[0];
+      p.hand.push(taken); draw(t);
+      pushLog(`🛍️ ${p.n} บังคับซื้อ "${taken[1]}" จาก ${t.n} (${v} เงิน)`, 'good');
+    }
     checkQuest(t, 'gold_peak');
   }
-  if (k === 'sell') { pay(t, v); p.g += v; t.hp = Math.max(0, t.hp - 4); checkQuest(p, 'gold_peak'); }
-  if (k === 'heal') heal(p, v);
-  if (k === 'mp') p.mp += v;
-  if (k === 'gold') { p.g += v; checkQuest(p, 'gold_peak'); }
-  if (k === 'sac') { p.hp = Math.max(0, p.hp - 6); p.mp += v; }
-  if (k === 'time') p.extra = 1;
-  if (k === 'ward') p.rev = 1;
-  if (k === 'soulheal') p.soul = Math.min(10, p.soul + v);
-  if (k === 'soulsell') { p.soul = Math.max(0, p.soul - 2); p.g += v; checkQuest(p, 'gold_peak'); }
+  if (k === 'sell') {
+    pay(t, v); p.g += v; t.hp = Math.max(0, t.hp - 4);
+    pushLog(`🏷️ ${p.n} ยัดขายของสาปให้ ${t.n} (-${v} เงิน, -4 HP)`, 'dmg');
+    checkQuest(p, 'gold_peak');
+  }
+  if (k === 'heal') { heal(p, v); pushFX(`+${v} HP`); }
+  if (k === 'mp') { p.mp += v; pushFX(`+${v} MP`); }
+  if (k === 'gold') { p.g += v; checkQuest(p, 'gold_peak'); pushFX(`+${v} เงิน`); }
+  if (k === 'sac') { p.hp = Math.max(0, p.hp - 6); p.mp += v; pushFX(`-6 HP · +${v} MP`); }
+  if (k === 'time') { p.extra = 1; pushFX('⏳ หยุดเวลา!'); }
+  if (k === 'ward') { p.rev = 1; pushFX('✨ กางอาลัยก่อนตาย'); }
+  if (k === 'soulheal') { p.soul = Math.min(10, p.soul + v); pushFX(`+${v} Soul`); }
+  if (k === 'soulsell') { p.soul = Math.max(0, p.soul - 2); p.g += v; checkQuest(p, 'gold_peak'); pushFX(`-2 Soul · +${v} เงิน`); }
   if (k === 'steal' && t.hand.length) {
-    p.hand.push(t.hand.splice(Math.random() * t.hand.length | 0, 1)[0]);
-    draw(t);
-    checkQuest(p, 'swaps', 1);
+    const taken = t.hand.splice(Math.random() * t.hand.length | 0, 1)[0];
+    p.hand.push(taken); draw(t); checkQuest(p, 'swaps', 1);
+    pushLog(`🤏 ${p.n} ล้วงได้ "${taken[1]}" จาก ${t.n}`, 'soul');
   }
   chk(p);
 }
 
-function skill(p, x) {
+function sinSkill(p, idxOrTarget) {
   skilled = true;
   if (p.sin === 'glut') {
-    useCard(p, x); heal(p, 6); p.hunger = 0; checkQuest(p, 'eats', 1);
-    log('🍖 ' + p.n + ' กิน ' + x[1] + ' ฟื้น HP +6');
+    const card = p.hand[idxOrTarget]; if (!card) return;
+    useCardAt(p, idxOrTarget); heal(p, 6); p.hunger = 0; checkQuest(p, 'eats', 1);
+    pushFX('+6 HP'); pushLog(`🍖 ${p.n} กิน ${card[1]} (HP +6)`, 'good');
   }
-  if (p.sin === 'envy' && p.hand.length && x.hand.length) {
-    const i = Math.random() * p.hand.length | 0, j = Math.random() * x.hand.length | 0;
-    [p.hand[i], x.hand[j]] = [x.hand[j], p.hand[i]];
-    checkQuest(p, 'swaps', 1);
-    log('🐍 ' + p.n + ' สลับการ์ดกับ ' + x.n);
+  if (p.sin === 'envy') {
+    const t = idxOrTarget;
+    if (p.hand.length && t.hand.length) {
+      const i = Math.random() * p.hand.length | 0, j = Math.random() * t.hand.length | 0;
+      [p.hand[i], t.hand[j]] = [t.hand[j], p.hand[i]];
+      checkQuest(p, 'swaps', 1);
+      pushFX('🐍 สลับการ์ด!'); pushLog(`🐍 ${p.n} สลับการ์ดสุ่มกับ ${t.n}`, 'soul');
+    }
   }
 }
-const rest = p => { heal(p, 8); p.mp += 6; checkQuest(p, 'rests', 1); log('💤 ' + p.n + ' นอนพัก (HP +8, MP +6)'); };
-const toss = (p, c) => { useCard(p, c); p.mp += 2; log(p.n + ' ทิ้ง ' + c[1] + ' (MP +2)'); };
-/* วิญญาณอาฆาต: ห้ามตีปกติ ทำได้แค่หลอนลด MP/กวนเล็กน้อย จำกัด 1 ครั้งต่อเทิร์น */
-const haunt = (p, t) => {
+const doRest = p => { heal(p, 8); p.mp += 6; checkQuest(p, 'rests', 1); pushFX('💤 +8 HP / +6 MP'); pushLog(`💤 ${p.n} นอนพัก (HP +8, MP +6)`, 'good'); };
+const doToss = (p, idx) => { const c = p.hand[idx]; if (!c) return; useCardAt(p, idx); p.mp += 2; pushLog(`${p.n} ทิ้ง ${c[1]} (MP +2)`); };
+const doHaunt = (p, t) => {
   const m = Math.min(2, t.mp); t.mp -= m;
-  lastAction = { from: '👻 ' + p.n, to: t.n, cardName: 'วิญญาณอาฆาตหลอน', detail: 'ดูด MP -' + m + ' (ไม่ลด HP)' };
-  log('👻 วิญญาณ ' + p.n + ' หลอน ' + t.n + ' (MP -' + m + ')');
+  lastAction = { from: p.n, fromSin: p.sin, to: t.n, toSin: t.sin, cardName: 'วิญญาณอาฆาตหลอน', art: 'dagger', el: 'dark', detail: `ดูด MP -${m} (ห้ามตี HP)`, math: `หลอน MP -${m}` };
+  pushLog(`👻 วิญญาณ ${p.n} หลอน ${t.n} (MP -${m})`, 'soul');
 };
 
 async function botTurn(p) {
   await wait(700);
-  if (p.hp <= 0 && p.soul > 0) return haunt(p, rand(alive()));
-  if (p.sin === 'envy' && foes(p).length && Math.random() < 0.4) skill(p, rand(foes(p)));
+  if (p.hp <= 0 && p.soul > 0) return doHaunt(p, rand(alive()));
+  if (p.sin === 'envy' && foes(p).length && Math.random() < 0.38) sinSkill(p, rand(foes(p)));
   const ff = getForms(p).find(f => fok(p, f));
-  if (ff && p.hp > 32 && Math.random() < 0.35) useForm(p, ff);
-  if (p.sin === 'glut' && p.hunger >= 2 && p.hand.length) skill(p, rand(p.hand));
-  if (p.sin === 'sloth' && p.hp < 24) return rest(p);
-  const playable = p.hand.filter(c => c[0] !== 'def' && can(p, c) && !(c[0] === 'sac' && p.hp < 20));
-  const c = (p.hp < 22 && playable.find(z => z[0] === 'heal'))
-    || playable.filter(z => z[0] === 'atk' || z[0] === 'spell').sort((a, b) => b[2] - a[2])[0]
-    || rand(playable);
-  if (!c) { if (p.hand.length) toss(p, rand(p.hand)); else draw(p); return; }
-  const fs = foes(p);
-  await play(p, c, aimed(c) ? rand(fs) : null);
+  if (ff && p.hp > 30 && Math.random() < 0.38) useForm(p, ff);
+  if (p.sin === 'glut' && p.hunger >= 2 && p.hand.length) sinSkill(p, Math.random() * p.hand.length | 0);
+  if (p.sin === 'sloth' && p.hp < 24) return doRest(p);
+  const idxList = p.hand.map((c, i) => ({ c, i })).filter(o => o.c[0] !== 'def' && can(p, o.c) && !(o.c[0] === 'sac' && p.hp < 20));
+  const pick = (p.hp < 24 && idxList.find(o => o.c[0] === 'heal'))
+    || idxList.filter(o => o.c[0] === 'atk' || o.c[0] === 'spell').sort((a, b) => b.c[2] - a.c[2])[0]
+    || rand(idxList);
+  if (!pick) { if (p.hand.length) doToss(p, Math.random() * p.hand.length | 0); else draw(p); return; }
+  await playCard(p, pick.i, aimed(pick.c) ? rand(foes(p)) : null);
 }
 
 /* =========================================================
-   HOST / NETWORK ENGINE
+   HOST ENGINE & PEERJS
    ========================================================= */
 async function fin(fn) { const r = done; done = null; await fn(); sync(); r(); }
-function handle(p, a) {
-  const c = p.hand[a.i], t = P[a.t];
-  if (pendingEnc && pendingEnc.p === p && a.k === 'enc') {
-    const ch = pendingEnc.enc.choices[a.ci];
-    if (ch) { ch.fn(p); log('📜 ' + p.n + ' เลือก: ' + ch.label); }
-    const res = pendingEnc.r; pendingEnc = null; res(); return;
+function handleAction(p, a) {
+  const seatIdx = P.indexOf(p);
+  const t = P[a.t];
+  if (pendingEncMap && pendingEncMap[seatIdx] && a.k === 'enc') {
+    const entry = pendingEncMap[seatIdx], ch = entry.enc.choices[a.ci];
+    if (ch) { ch.fn(p); pushLog(`📜 ${p.n} เลือก Encounter: ${ch.label}`, 'form'); }
+    delete pendingEncMap[seatIdx]; entry.r(); sync(); return;
   }
-  if (ask && ask.p === p && a.k === 'def') return ask.r(c && c[0] === 'def' ? a.i : null);
+  if (ask && ask.p === p && a.k === 'def') return ask.r(a.i !== null && p.hand[a.i] && p.hand[a.i][0] === 'def' ? a.i : null);
   if (!done || cur !== p) return;
-  if (p.hp <= 0 && p.soul > 0) return a.k === 'haunt' && t && up(t) && fin(() => haunt(p, t));
-  if (a.k === 'play' && c && c[0] !== 'def' && can(p, c) && (!aimed(c) || (t && up(t) && t !== p))) fin(() => play(p, c, aimed(c) ? t : null));
+  if (p.hp <= 0 && p.soul > 0) return a.k === 'haunt' && t && up(t) && fin(() => doHaunt(p, t));
+  if (a.k === 'play' && p.hand[a.i] && p.hand[a.i][0] !== 'def' && can(p, p.hand[a.i]) && (!aimed(p.hand[a.i]) || (t && up(t) && t !== p))) {
+    fin(() => playCard(p, a.i, aimed(p.hand[a.i]) ? t : null));
+  }
   if (a.k === 'form') { const f = getForms(p).find(x => x.id === a.id); if (f && fok(p, f)) { useForm(p, f); sync(); } }
   if (a.k === 'shop') {
     const it = SHOP_ITEMS.find(x => x.id === a.id);
-    if (it && p.g >= it.cost) { p.g -= it.cost; it.fn(p); log('🛒 ' + p.n + ' ซื้อ ' + it.name); sync(); }
+    if (it && p.g >= it.cost && (!it.ok || it.ok(p))) {
+      p.g -= it.cost; it.fn(p, a.selIdx);
+      pushFX(`🛒 ${it.name}`); pushLog(`🛒 ${p.n} ซื้อ ${it.name} (-${it.cost} เงิน)`, 'good');
+      SFX.draw(); sync();
+    }
   }
-  if (a.k === 'toss' && c) fin(() => toss(p, c));
-  if (a.k === 'rest' && p.sin === 'sloth') fin(() => rest(p));
+  if (a.k === 'toss' && p.hand[a.i]) fin(() => doToss(p, a.i));
+  if (a.k === 'rest' && p.sin === 'sloth') fin(() => doRest(p));
   if (a.k === 'skip' && !p.hand.length) fin(() => draw(p));
-  if (a.k === 'eat' && c && p.sin === 'glut' && !skilled) { skill(p, c); sync(); }
-  if (a.k === 'swap' && t && up(t) && t !== p && p.sin === 'envy' && !skilled) { skill(p, t); sync(); }
+  if (a.k === 'eat' && p.hand[a.i] && p.sin === 'glut' && !skilled) { sinSkill(p, a.i); sync(); }
+  if (a.k === 'swap' && t && up(t) && t !== p && p.sin === 'envy' && !skilled) { sinSkill(p, t); sync(); }
 }
 
 function makeView(p) {
+  const meIdx = P.indexOf(p);
+  const myEnc = pendingEncMap && pendingEncMap[meIdx] ? pendingEncMap[meIdx].enc : null;
+  const waitingEnc = pendingEncMap ? Object.keys(pendingEncMap).map(i => P[i].n) : [];
   return {
-    code, world, lastAction, over, skilled, logs, round,
+    code, world, lastAction, lastFx, over, skilled, logs, miracles, round, settings, waitingEnc,
     pl: P.map(x => ({
       n: x.n, sin: x.sin, hp: x.hp, mp: x.mp, g: x.g, soul: x.soul,
-      f: x.form ? x.form.name : '', qVal: x.qVal || 0, qDone: !!x.qDone,
-      w: (stats[x.n] && stats[x.n].wins) || 0,
-      pts: (stats[x.n] && stats[x.n].pts) || 0
+      bonusGuard: x.bonusGuard || 0, rev: !!x.rev, skip: x.skip || 0,
+      nextAtkBonus: x.nextAtkBonus || 0, tags: { ...x.tags },
+      f: x.form ? x.form.name : '', fTurns: x.form ? x.form.t : 0,
+      qVal: x.qVal || 0, qDone: !!x.qDone,
+      w: (stats[x.n] && stats[x.n].wins) || 0, pts: (stats[x.n] && stats[x.n].pts) || 0
     })),
     hand: p.hand,
-    forms: up(p) ? getForms(p).map(f => ({ id: f.id, name: f.name, desc: f.desc, ok: fok(p, f), c: fcost(p, f), cd: p.fcd[f.id] || 0 })) : [],
-    me: P.indexOf(p), cur: P.indexOf(cur),
-    wait: !!done && cur === p,
-    ask: ask && ask.p === p ? { text: ask.text, defs: ask.defs } : null,
-    enc: pendingEnc && pendingEnc.p === p ? { title: pendingEnc.enc.title, desc: pendingEnc.enc.desc, choices: pendingEnc.enc.choices.map(c => c.label) } : null,
-    host: p.kind === 'host'
+    forms: up(p) ? getForms(p).map(f => ({
+      id: f.id, name: f.name, desc: f.desc, unlocked: f.unlocked,
+      lockHint: f.lockHint || '', ok: fok(p, f), c: fcost(p, f), cd: p.fcd[f.id] || 0
+    })) : [],
+    me: meIdx, cur: cur ? P.indexOf(cur) : -1, wait: !!done && cur === p,
+    ask: ask && ask.p === p ? { attacker: ask.attacker, cardName: ask.cardName, dmg: ask.dmg, hitLabel: ask.hitLabel, defs: ask.defs } : null,
+    enc: myEnc ? { title: myEnc.title, desc: myEnc.desc, choices: myEnc.choices.map(c => ({ icon: c.icon, label: c.label, hint: c.hint })) } : null,
+    host: p.kind === 'host', stats
   };
 }
 function sync() {
   if (!P) return;
-  render(makeView(P[0]));
+  const v0 = makeView(P[0]); lastView = v0; renderGame(v0);
   P.forEach(p => { if (p.kind === 'remote') try { p.conn.send({ t: 'v', v: makeView(p) }); } catch (e) {} });
 }
-const send = a => hostConn ? hostConn.send({ t: 'a', a }) : handle(P[0], a);
+const send = a => hostConn ? hostConn.send({ t: 'a', a }) : handleAction(P[0], a);
 
 async function startGame() {
-  const seats = P
+  const seats = P && screenMode === 'game'
     ? P.map(p => ({ n: p.n, kind: p.kind, conn: p.conn }))
-    : [...lobby.map(l => ({ n: l.n, kind: l.conn ? 'remote' : 'host', conn: l.conn })), ...BOT_NAMES.slice(0, botsN).map(n => ({ n, kind: 'bot' }))];
+    : [
+        ...lobby.map(l => ({ n: l.n, kind: l.conn ? 'remote' : 'host', conn: l.conn })),
+        ...BOT_NAMES.slice(0, botsN).map(n => ({ n, kind: 'bot' }))
+      ];
+  if (seats.length < 2) { netStatus = 'ต้องมีผู้เล่นอย่างน้อย 2 คน'; renderScreen(); return; }
   const sins = Object.keys(SINS).sort(() => Math.random() - 0.5);
   P = seats.map((s, i) => ({
-    ...s, sin: sins[i % 7], hp: 60, mp: 10, g: 20, soul: 10,
+    ...s, sin: sins[i % 7], hp: 60, mp: 10, g: 20, soul: 10, bonusGuard: 0,
     once: {}, tags: {}, form: null, fcd: {}, fuse: {},
-    skip: 0, extra: 0, rev: 0, hunger: 0, lazy: false, qVal: 0, qDone: false,
+    skip: 0, extra: 0, rev: 0, hunger: 0, lazy: false, qVal: 0, qDone: false, nextAtkBonus: 0,
     hand: Array.from({ length: 7 }, () => rand(DECK))
   }));
   world.field = settings.randomField ? rand(FIELDS) : FIELDS[0];
-  world.time = 'DAY'; world.turnInCycle = 0;
-  mode = 'game'; round++; logs = []; lastAction = null; over = false;
-  $('shop-btn').style.display = 'inline-block';
-  $('leave-btn').style.display = 'inline-block';
-  log('🔥 ยกที่ ' + round + ' เริ่มแล้ว | สนาม: ' + world.field.name);
+  world.time = 'DAY'; world.turnInCycle = 0; turnCount = 0; elimOrder = [];
+  screenMode = 'game'; round++; logs = []; miracles = []; lastAction = null; over = false;
+  pushLog(`🔥 ยกที่ ${round} เริ่มแล้ว | สนาม: ${world.field.name}`, 'form');
 
   if (settings.preEncounter) {
-    for (const p of P) {
+    pendingEncMap = {};
+    const waits = [];
+    P.forEach((p, i) => {
       const enc = rand(PRE_ENCOUNTERS);
       if (p.kind === 'bot') { rand(enc.choices).fn(p); }
-      else {
-        await new Promise(r => { pendingEnc = { p, enc, r }; sync(); });
-      }
-    }
+      else { waits.push(new Promise(r => { pendingEncMap[i] = { enc, r }; })); }
+    });
+    if (waits.length) { sync(); await Promise.all(waits); }
+    pendingEncMap = null; sync();
   }
 
   for (let i = 0, lap = 1; alive().length > 1;) {
-    const p = P[i]; cur = p; skilled = false; chk(p);
+    const p = P[i];
+    if (p.soul <= 0) { i = (i + 1) % P.length; continue; }
+    cur = p; skilled = false; turnCount++; chk(p);
     if (settings.timeCycle) {
       world.turnInCycle++;
       if (world.turnInCycle % (P.length * 2) === 0) {
         world.time = DAY_CYCLES[(DAY_CYCLES.indexOf(world.time) + 1) % 3];
-        log('🕰️ เปลี่ยนช่วงเวลาเป็น: ' + DAY_LABEL[world.time]);
+        pushFX(`${DAY_META[world.time].icon} ${DAY_META[world.time].label}!`);
+        pushLog(`🕰️ เปลี่ยนช่วงเวลาเป็น ${DAY_META[world.time].icon} ${DAY_META[world.time].label} — ${DAY_META[world.time].desc}`, 'form');
       }
     }
     if (world.time === 'DAWN' && up(p)) p.mp += 1;
-    if (up(p) && p.sin === 'glut' && ++p.hunger > 3) { p.hp = Math.max(0, p.hp - 5); log('🍖 ' + p.n + ' หิวจนเสีย 5 HP'); }
+    if (up(p) && p.sin === 'glut' && ++p.hunger > 3) { p.hp = Math.max(0, p.hp - 5); pushLog(`🍖 ${p.n} หิวจนเสีย 5 HP`, 'dmg'); }
     if (up(p) && fm(p, 'regen')) heal(p, fm(p, 'regen'));
     chk(p); sync();
     if (alive().length < 2) break;
-    if (p.skip > 0) { p.skip--; log('⛓️ ' + p.n + ' ติดอัมพาต ข้ามเทิร์น'); }
+    if (p.skip > 0) { p.skip--; pushLog(`⛓️ ${p.n} ติดอัมพาต ข้ามเทิร์น`, 'soul'); }
     else if (p.soul > 0) {
       if (p.kind !== 'bot') { await new Promise(r => { done = r; sync(); }); done = null; }
       else await botTurn(p);
     }
-    if (p.form && --p.form.t <= 0) { log('🌀 ' + p.n + ' กลับร่างเดิม'); p.form = null; }
+    if (p.form && --p.form.t <= 0) { pushLog(`🌀 ${p.n} กลับร่างเดิม`, 'form'); p.form = null; }
     for (const k in p.fcd) if (p.fcd[k] > 0) p.fcd[k]--;
-    if (p.extra && up(p)) { p.extra = 0; log('⏳ ' + p.n + ' ได้เล่นอีกเทิร์น!'); continue; }
+    if (p.extra && up(p)) { p.extra = 0; pushLog(`⏳ ${p.n} ได้เล่นอีกเทิร์น!`, 'form'); continue; }
     i = (i + 1) % P.length;
-    if (!i && ++lap > 18) { alive().forEach(x => x.hp = Math.max(0, x.hp - 3)); log('🌋 นรกร้อนขึ้น ทุกคนเสีย 3 HP'); }
+    if (!i && ++lap > 18) { alive().forEach(x => { x.hp = Math.max(0, x.hp - 3); chk(x); }); pushLog('🌋 นรกร้อนขึ้น ทุกคนเสีย 3 HP', 'dmg'); }
   }
   const w = alive()[0];
+  const finalRank = [...(w ? [w.n] : []), ...[...elimOrder].reverse()];
   P.forEach(x => {
-    stats[x.n] = stats[x.n] || { wins: 0, pts: 0 };
-    if (x === w) { stats[x.n].wins++; stats[x.n].pts += 3; }
-    else if (x.soul > 0) stats[x.n].pts += 1;
+    stats[x.n] = stats[x.n] || { wins: 0, pts: 0, placements: [] };
+    const place = Math.max(1, finalRank.indexOf(x.n) + 1);
+    stats[x.n].placements.push(place);
+    if (x === w) { stats[x.n].wins++; stats[x.n].pts += Math.max(3, P.length); }
+    else stats[x.n].pts += Math.max(0, P.length - place);
   });
   over = true; cur = null;
-  log(w ? '🏆 ' + w.n + ' รอดคนสุดท้าย!' : 'ตายหมดทุกคน');
+  pushFX(w ? `🏆 ${w.n} ชนะยกที่ ${round}!` : '💀 ตายหมดทุกคน!');
+  pushLog(w ? `🏆 ${w.n} รอดคนสุดท้ายในยกที่ ${round}!` : '💀 ตายหมดทุกคน นรกเริ่มนับใหม่', 'good');
   SFX.win(); sync();
 }
 
-/* =========================================================
-   PEERJS LOBBY
-   ========================================================= */
-const setErr = t => { const e = $('err'); if (e) e.textContent = t; };
+const PEER_CFG = { config: { iceServers: [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' }
+]}};
+function teardownNet() {
+  try { hostConn?.close(); } catch (e) {}
+  try { net?.destroy(); } catch (e) {}
+  hostConn = null; net = null; code = ''; P = null; pendingEncMap = null; ask = null; done = null; cur = null; lastView = null;
+}
+function goBack() {
+  SFX.click();
+  if (screenMode === 'game') { openConfirmLeave(); return; }
+  if (screenMode === 'join' || screenMode === 'lobby') { teardownNet(); screenMode = 'menu'; netStatus = ''; renderScreen(); }
+}
 const uniq = n => { let m = n; for (let i = 2; lobby.some(l => l.n === m) || BOT_NAMES.includes(m); i++) m = n + i; return m; };
-const lobbySync = () => { lobby.forEach(l => l.conn && l.conn.send({ t: 'l', names: lobby.map(x => x.n), code })); renderMenu(); };
+const lobbySync = () => { lobby.forEach(l => l.conn && l.conn.send({ t: 'l', names: lobby.map(x => x.n), code })); renderScreen(); };
+
 function hostRoom() {
+  teardownNet();
   code = Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.random() * 23 | 0]).join('');
   lobby = [{ n: myName }];
-  net = new Peer('hlr-' + code);
-  net.on('open', () => { mode = 'lobby'; renderMenu(); });
-  net.on('error', e => setErr('สร้างห้องไม่ได้: ' + e.type + ' (ลองเล่นกับบอทหรือรีเฟรช)'));
+  netStatus = 'กำลังสร้างห้องออนไลน์...'; screenMode = 'lobby'; renderScreen();
+  net = new Peer('hlr-' + code, PEER_CFG);
+  net.on('open', () => { netStatus = '✅ ห้องพร้อมใช้งาน ส่งรหัสให้เพื่อนเข้าได้เลย'; renderScreen(); });
+  net.on('error', e => { netStatus = '⚠️ สร้างห้องไม่ได้: ' + e.type + ' (ลองรีเฟรช หรือกดเล่นกับบอท)'; renderScreen(); });
   net.on('connection', c => {
     c.on('data', d => {
       if (d.t === 'hi') { if (P || lobby.length >= 7) return c.send({ t: 'full' }); lobby.push({ n: uniq(String(d.n).slice(0, 10)), conn: c }); lobbySync(); }
-      if (d.t === 'a' && P) { const p = P.find(x => x.conn === c); p && handle(p, d.a); }
+      if (d.t === 'a' && P) { const p = P.find(x => x.conn === c); p && handleAction(p, d.a); }
     });
     c.on('close', () => {
       lobby = lobby.filter(l => l.conn !== c);
@@ -738,278 +1290,466 @@ function hostRoom() {
     });
   });
 }
-function joinRoom() {
-  net = new Peer();
+function joinRoom(roomCode) {
+  teardownNet();
+  code = roomCode.trim().toUpperCase();
+  if (code.length !== 4) { netStatus = 'กรุณาใส่รหัสห้อง 4 ตัวอักษร'; renderScreen(); return; }
+  netStatus = 'กำลังเชื่อมต่อกับเซิร์ฟเวอร์...'; renderScreen();
+  net = new Peer(undefined, PEER_CFG);
   net.on('open', () => {
+    netStatus = 'กำลังเข้าห้อง ' + code + '...'; renderScreen();
     hostConn = net.connect('hlr-' + code, { reliable: true });
     hostConn.on('open', () => hostConn.send({ t: 'hi', n: myName }));
     hostConn.on('data', d => {
-      if (d.t === 'l') { mode = 'lobby'; code = d.code || code; lobby = d.names.map(n => ({ n })); renderMenu(); }
-      if (d.t === 'v') { mode = 'game'; render(d.v); }
-      if (d.t === 'full') setErr('ห้องเต็มหรือเริ่มเกมไปแล้ว');
+      if (d.t === 'l') { screenMode = 'lobby'; code = d.code || code; lobby = d.names.map(n => ({ n })); netStatus = '✅ เข้าห้องแล้ว รอเจ้าห้องเริ่ม'; renderScreen(); }
+      if (d.t === 'v') { screenMode = 'game'; lastView = d.v; renderGame(d.v); }
+      if (d.t === 'full') { netStatus = '⚠️ ห้องเต็มหรือเริ่มเกมไปแล้ว'; renderScreen(); }
     });
-    hostConn.on('close', () => { mode = 'menu'; hostConn = null; renderMenu(); setErr('หลุดการเชื่อมต่อจากห้อง'); });
+    hostConn.on('close', () => {
+      if (screenMode !== 'menu') { teardownNet(); screenMode = 'menu'; netStatus = 'หลุดการเชื่อมต่อจากห้อง'; renderScreen(); }
+    });
   });
-  net.on('error', e => setErr('เข้าห้องไม่ได้: ' + e.type));
-}
-function leaveGame() {
-  if (confirm('ออกจากเกมปัจจุบันกลับเมนูหลักไหม?')) location.reload();
+  net.on('error', e => { netStatus = '⚠️ เข้าห้องไม่ได้: ' + e.type + ' (อาจโดนไฟร์วอลล์/NAT บล็อก P2P)'; renderScreen(); });
 }
 
 /* =========================================================
    UI RENDERING
    ========================================================= */
-function cardHtml(c) {
-  const X = c[5] || {};
-  const meta = [
-    c[4] && 'MP ' + c[4], X.hp && 'HP ' + X.hp, X.soul && 'Soul ' + X.soul,
-    X.n && X.n + ' ฮิต', X.drain && 'ดูดเลือด', X.el === 'dark' && 'มืด',
-    X.el === 'light' && 'แสง', X.skip && 'ข้าม ' + X.skip + ' เทิร์น', X.once && '1/เกม'
-  ].filter(Boolean).join(' · ');
-  return `<div class="c-title">${c[1]}</div><div class="c-desc">${DESC[c[0]](c[2])}</div><div class="c-cost">${meta || 'ไม่มีต้นทุน'}</div>`;
+function renderTopbar(v = null) {
+  const showBack = screenMode !== 'menu';
+  const dm = v ? DAY_META[v.world.time] : null;
+  $('topbar').innerHTML = `
+    <div class="tb-left">
+      ${showBack
+        ? `<button class="btn-sm btn-back" onclick="goBack()">← ย้อนกลับ</button>`
+        : `<span class="pill" style="opacity:.9">🏠 หน้าหลัก</span>`}
+      <div class="brand-title"><h1>ศึกวนนรก</h1><span class="ver-pill">v0.3</span></div>
+      ${(v?.code || code) ? `<button class="pill room" onclick="copyText('${esc(v?.code || code)}')" title="คลิกเพื่อคัดลอก">รหัสห้อง: <b>${esc(v?.code || code)}</b> 📋</button>` : ''}
+    </div>
+    ${v ? `
+    <div class="tb-center">
+      <span class="pill">ยกที่ ${v.round}</span>
+      <span class="pill time-${v.world.time}" title="${esc(dm.desc)}">${dm.icon} ${dm.label}</span>
+      <span class="pill field" title="${esc(v.world.field.desc)}">🗺️ ${esc(v.world.field.name)}</span>
+    </div>` : ''}
+    <div class="tb-right">
+      ${screenMode === 'game' ? `<button class="btn-sm btn-gold" onclick="openShop()">🛒 ร้านค้า</button>` : ''}
+      <button class="btn-sm btn-ghost" onclick="openStats()">📊 สถิติ</button>
+      <button class="btn-sm btn-ghost" onclick="openBible()">📖 Bible</button>
+      <button class="btn-sm btn-ghost" onclick="openSettings()">⚙️ ตั้งค่า</button>
+      <div class="vol-wrap" title="ปรับเสียง">
+        <button onclick="toggleMute()">${muted || volume === 0 ? '🔇' : '🔊'}</button>
+        <input class="vol-slider" type="range" min="0" max="1" step="0.05" value="${muted ? 0 : volume}" oninput="setVolume(this.value)">
+      </div>
+    </div>
+  `;
 }
-function renderMenu() {
-  $('room-badge').classList.toggle('hidden', !code);
-  if (code) $('room-badge').textContent = 'ห้อง: ' + code;
-  $('shop-btn').style.display = 'none';
-  $('leave-btn').style.display = 'none';
+
+function renderScreen() {
+  document.body.className = 'time-DAY';
+  renderTopbar(null);
   const A = $('app');
-  if (mode === 'menu') {
-    A.innerHTML = `<div class="panel-box">
-      <h2 style="color:var(--hot);margin-bottom:6px">ตกนรกแล้วสู้กันจนเหลือคนเดียว</h2>
-      <p style="color:var(--muted);margin:0 0 12px">เวอร์ชันอัปเกรด: เวทีกลางโต๊ะ · Bible · ร้านค้า · Encounter · เควสต์บาป</p>
-      <div class="row"><input id="nm" maxlength="10" placeholder="ชื่อของคุณ" value="${myName || ''}"></div>
-      <div class="row">
-        <button class="btn-hot" id="b-bot">เล่นกับบอท</button>
-        <button id="b-host">สร้างห้องออนไลน์</button>
+  if (screenMode === 'menu') {
+    A.innerHTML = `<div class="menu-screen"><div class="hero-card">
+      <div class="hero-logo">ศึกวนนรก</div>
+      <p class="hero-sub">เกมปาร์ตี้การ์ดสไตล์ God Field ฉบับ 7 บาป · เกจวิญญาณ · ร่างแปลงข้ามโลก</p>
+      <div class="sin-wheel">${Object.values(SINS).map(s => `<span class="sin-mini" style="--c:${s.color}" title="${s.name}: ${s.passive}">${s.icon}</span>`).join('')}</div>
+      <div class="name-field"><label for="nm">ชื่อของคุณ</label><input id="nm" maxlength="10" placeholder="ใส่ชื่อ..." value="${esc(myName)}"></div>
+      <div class="mode-grid">
+        <button class="mode-tile primary" id="b-bot"><span class="m-ico">⚔️</span><span class="m-name">เล่นกับบอท</span><span class="m-desc">ทดสอบระบบได้ทันที 2–8 คน</span></button>
+        <button class="mode-tile" id="b-host"><span class="m-ico">👑</span><span class="m-name">สร้างห้องออนไลน์</span><span class="m-desc">เปิดห้องรับรหัส 4 ตัวส่งให้เพื่อน</span></button>
+        <button class="mode-tile" id="b-join"><span class="m-ico">🚪</span><span class="m-name">เข้าห้องเพื่อน</span><span class="m-desc">กรอกรหัสห้องเพื่อร่วมวง</span></button>
       </div>
-      <div class="row">
-        <input id="cd" maxlength="4" placeholder="รหัส 4 ตัว" style="width:7em;text-transform:uppercase">
-        <button id="b-join">เข้าห้อง</button>
-      </div>
-      <div id="err" class="err"></div>
-    </div>`;
-    const getNm = () => myName = $('nm').value.trim() || 'ผู้เล่น';
-    $('b-bot').onclick = () => { getNm(); lobby = [{ n: myName }]; code = ''; mode = 'lobby'; renderMenu(); };
-    $('b-host').onclick = () => { getNm(); hostRoom(); };
-    $('b-join').onclick = () => { getNm(); code = $('cd').value.trim().toUpperCase(); if (code.length === 4) joinRoom(); else setErr('ใส่รหัสห้อง 4 ตัวอักษร'); };
+      <div class="err-line">${esc(netStatus)}</div>
+    </div></div>`;
+    const getNm = () => { myName = $('nm').value.trim() || 'ผู้เล่น'; };
+    $('nm').oninput = e => myName = e.target.value;
+    $('b-bot').onclick = () => { SFX.click(); getNm(); teardownNet(); lobby = [{ n: myName }]; screenMode = 'lobby'; netStatus = ''; renderScreen(); };
+    $('b-host').onclick = () => { SFX.click(); getNm(); hostRoom(); };
+    $('b-join').onclick = () => { SFX.click(); getNm(); screenMode = 'join'; netStatus = ''; renderScreen(); };
     return;
   }
-  A.innerHTML = `<div class="panel-box">
-    <h2>ล็อบบี้ห้อง ${code || '(เล่นกับบอท)'}</h2>
-    <p>ผู้เล่นในห้อง: <b>${lobby.map(l => l.n).join(', ')}</b></p>
-    ${hostConn ? '<p>รอเจ้าห้องเริ่มเกม...</p>' : `
-      <div class="row">จำนวนบอท:
-        <select id="bn">${[0,1,2,3,4,5,6].map(n => `<option value="${n}" ${n === botsN ? 'selected' : ''}>${n}</option>`).join('')}</select>
+
+  if (screenMode === 'join') {
+    A.innerHTML = `<div class="menu-screen"><div class="hero-card" style="max-width:480px">
+      <div class="sub-nav"><button class="btn-sm btn-back" onclick="goBack()">← ย้อนกลับ</button><span style="color:var(--muted);font-size:12px">เข้าร่วมห้องออนไลน์</span></div>
+      <h2 style="font-size:24px;color:var(--gold);margin-bottom:8px">กรอกรหัสห้อง 4 ตัว</h2>
+      <p class="hero-sub" style="margin-bottom:16px">ขอรหัสจากเพื่อนที่กดสร้างห้องไว้ แล้วใส่ด้านล่าง</p>
+      <div style="margin:12px 0"><input id="cd" class="join-input" maxlength="4" placeholder="ABCD" value="${esc(code)}"></div>
+      <div style="margin-top:16px"><button class="btn-primary" style="min-width:180px;padding:11px 20px" id="b-go-join">เข้าห้องเลย</button></div>
+      <div class="status-line">${esc(netStatus)}</div>
+    </div></div>`;
+    $('b-go-join').onclick = () => { SFX.click(); joinRoom($('cd').value); };
+    $('cd').onkeydown = e => { if (e.key === 'Enter') $('b-go-join').click(); };
+    return;
+  }
+
+  A.innerHTML = `<div class="menu-screen"><div class="hero-card">
+    <div class="sub-nav"><button class="btn-sm btn-back" onclick="goBack()">← ย้อนกลับ</button><span style="color:var(--muted);font-size:12px">${code ? 'ห้องออนไลน์' : 'โหมดเล่นกับบอท'}</span></div>
+    <h2 style="font-size:24px;color:var(--gold)">ล็อบบี้เตรียมลงนรก</h2>
+    ${code ? `<div class="code-hero" onclick="copyText('${esc(code)}')" title="คลิกเพื่อคัดลอก">${esc(code)} <span style="font-size:18px">📋</span></div>` : ''}
+    <div class="lobby-seats">
+      ${lobby.map(l => `<div class="seat-chip">👤 ${esc(l.n)}</div>`).join('')}
+      ${!hostConn ? Array.from({ length: botsN }, (_, i) => `<div class="seat-chip bot">🤖 ${BOT_NAMES[i]}</div>`).join('') : ''}
+    </div>
+    ${hostConn ? `<p style="color:var(--gold);margin:14px 0">⏳ รอเจ้าห้องกดเริ่มเกม...</p>` : `
+      <div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:14px 0">
+        <label style="font-weight:600">จำนวนบอทเสริม:
+          <select id="bn" style="margin-left:6px">${[0,1,2,3,4,5,6].map(n => `<option value="${n}" ${n === botsN ? 'selected' : ''}>${n} ตัว</option>`).join('')}</select>
+        </label>
+        <button class="btn-sm btn-ghost" onclick="openSettings()">⚙️ ตั้งค่ากติกา</button>
       </div>
-      <div class="row"><button class="btn-hot" id="b-start">เริ่มลงนรก</button></div>
+      <div style="margin-top:12px"><button class="btn-primary" style="min-width:220px;padding:12px 24px;font-size:16px" id="b-start">🔥 เริ่มลงนรก!</button></div>
     `}
-    <div id="err" class="err"></div>
-  </div>`;
+    <div class="status-line">${esc(netStatus)}</div>
+  </div></div>`;
   if (!hostConn) {
-    $('bn').onchange = e => botsN = +e.target.value;
+    $('bn').onchange = e => { botsN = +e.target.value; renderScreen(); };
     $('b-start').onclick = () => {
-      if (lobby.length + botsN < 2) return setErr('ต้องมีอย่างน้อย 2 คน');
-      if (lobby.length + botsN > 8) return setErr('รวมกันได้ไม่เกิน 8 คน');
-      startGame();
+      if (lobby.length + botsN < 2) { netStatus = 'ต้องมีผู้เล่นรวมบอทอย่างน้อย 2 คน'; renderScreen(); return; }
+      if (lobby.length + botsN > 8) { netStatus = 'รวมกันได้ไม่เกิน 8 คน'; renderScreen(); return; }
+      SFX.click(); startGame();
     };
   }
 }
 
-function render(v) {
-  $('room-badge').classList.toggle('hidden', !v.code);
-  if (v.code) $('room-badge').textContent = 'ห้อง: ' + v.code;
-  const s = v.pl[v.me], turn = v.wait && !v.ask && !v.enc, ghost = turn && s.hp <= 0 && s.soul > 0;
-  if (!turn) sel = null;
-  const c = turn && v.hand[sel];
-  const go = a => { sel = null; send(a); };
+function renderCardTile(c, opts = {}) {
+  const [k, name, , , cost] = c, X = c[5] || {};
+  const el = EL_INFO[X.el || 'phys'];
+  const costTxt = [cost && `MP ${cost}`, X.hp && `HP ${X.hp}`, X.soul && `S ${X.soul}`, X.once && '1/เกม'].filter(Boolean).join('·');
+  const b = document.createElement('button');
+  b.className = ['card-tile', opts.selected && 'selected', opts.dimmed && 'dimmed', opts.defGlow && 'def-glow'].filter(Boolean).join(' ');
+  b.disabled = !!opts.disabled;
+  b.title = `${name} — ${DESC[k](c[2])} | ธาตุ: ${el.name}` + (costTxt ? ` | ต้นทุน: ${costTxt}` : '') + (X.tag ? ` | แท็ก: ${X.tag}` : '');
+  b.innerHTML = `
+    <div class="card-art" style="background:${el.bg}">
+      <span class="card-el-gem" style="border-color:${el.color}">${el.name}</span>
+      ${costTxt ? `<span class="card-cost-pill">${costTxt}</span>` : ''}
+      ${svgArt(X.art)}
+      ${X.tag ? `<span class="card-tag-mini">${X.tag.toUpperCase()}</span>` : ''}
+    </div>
+    <div class="card-stat-band" style="background:${TYPE_BADGE_BG[k] || '#4c3563'}">${statBadge(c)}</div>
+    <div class="card-name-band">${esc(name)}</div>
+  `;
+  if (opts.onclick) b.onclick = opts.onclick;
+  return b;
+}
 
-  const A = $('app');
-  const timeTxt = { DAY: '☀️ กลางวัน', NIGHT: '🌙 กลางคืน', DAWN: '🌅 เช้ามืด' }[v.world.time];
-  A.innerHTML = `
-    <div class="world-strip">
-      <span class="badge">ยกที่ ${v.round}</span>
-      <span class="badge time-${v.world.time}">${timeTxt}</span>
-      <span class="badge">🗺️ ${v.world.field.name}: ${v.world.field.desc}</span>
-    </div>
-    <div class="players-grid" id="ps"></div>
-    <div class="stage">
-      <div class="stage-main">
-        ${v.lastAction ? `
-          <div class="stage-flow">
-            <span>${v.lastAction.from}</span>
-            <span class="stage-arrow">➜</span>
-            <span>${v.lastAction.to}</span>
+function renderGame(v) {
+  if (!v) return;
+  document.body.className = 'time-' + v.world.time;
+  renderTopbar(v);
+  if (v.lastFx && v.lastFx.seq > seenFx) { seenFx = v.lastFx.seq; popFX(v.lastFx.text); }
+
+  const s = v.pl[v.me], mySin = SINS[s.sin];
+  const turn = v.wait && !v.ask && !v.enc;
+  const ghost = turn && s.hp <= 0 && s.soul > 0;
+  if (!turn && !v.ask) sel = null;
+  if (sel !== null && !v.hand[sel]) sel = null;
+  const c = turn && sel !== null ? v.hand[sel] : null;
+  const go = a => { sel = null; SFX.click(); send(a); };
+
+  $('app').innerHTML = `
+    <div class="game-layout">
+      <div class="arena-col">
+        <section class="stage-frame" id="stage"></section>
+        <div class="sin-bar" style="--c:${mySin.color}">
+          <div class="sin-bar-main">
+            <span class="sin-badge-icon">${mySin.icon}</span>
+            <div class="sin-text"><b>บาปของคุณ: ${mySin.name}</b> — ${esc(mySin.passive)}</div>
           </div>
-          <div class="stage-card-box"><b>${v.lastAction.cardName}</b><div style="font-size:12px;color:var(--muted)">${v.lastAction.detail}</div></div>
-        ` : `<div style="color:var(--muted)">เวทีกลางโต๊ะ — รอการเคลื่อนไหวแรก</div>`}
+          <div class="quest-wrap">
+            <div class="quest-top"><span>${s.qDone ? '✅ เควสต์สำเร็จ!' : '🎯 ' + mySin.quest}</span><span>${Math.min(s.qVal, mySin.goal)}/${mySin.goal}</span></div>
+            <div class="quest-track"><div class="quest-fill" style="width:${Math.min(100, (s.qVal / mySin.goal) * 100)}%"></div></div>
+          </div>
+        </div>
+        <div class="action-bar" id="action-bar"></div>
+        <div class="hand-panel">
+          <div class="hand-grid" id="hand"></div>
+          <div class="forms-strip" id="forms-strip"></div>
+        </div>
       </div>
-      <div class="stage-log">${v.logs.map(l => `<div class="log-item">${l}</div>`).join('')}</div>
+      <aside class="side-col">
+        <div class="panel-card">
+          <div class="panel-head"><span>👥 ผู้เล่นในโต๊ะ (${v.pl.length})</span><span style="color:var(--muted);font-weight:500">HP / Soul</span></div>
+          <div class="roster-list" id="roster"></div>
+        </div>
+        <div class="panel-card" style="flex:1;display:flex;flex-direction:column;min-height:220px">
+          <div class="panel-head">
+            <div class="tab-row">
+              <button class="tab-btn ${sideTab==='log'?'active':''}" onclick="sideTab='log';if(lastView)renderGame(lastView)">📜 บันทึก</button>
+              <button class="tab-btn ${sideTab==='mir'?'active':''}" onclick="sideTab='mir';if(lastView)renderGame(lastView)">🌀 ปาฏิหาริย์/ร่าง</button>
+            </div>
+          </div>
+          <div class="feed-box" id="feed"></div>
+        </div>
+      </aside>
     </div>
-    <div class="sin-banner" id="sin-info"></div>
-    <div class="hand-grid" id="hand"></div>
-    <div class="action-dock"><div class="action-inner" id="dock"></div></div>
   `;
 
-  // Players
-  const ps = $('ps');
-  v.pl.forEach((p, i) => {
-    const sn = SINS[p.sin];
-    const isAlive = p.hp > 0 && p.soul > 0;
-    const isGhost = p.hp <= 0 && p.soul > 0;
-    const aim = turn && i !== v.me && isAlive && (ghost || (c && aimed(c) && can(s, c)));
-    const b = document.createElement('button');
-    b.className = 'p-card' + (i === v.cur ? ' active-turn' : '') + (aim ? ' targetable' : '') + (isGhost ? ' dead-ghost' : '') + (p.soul <= 0 ? ' dead-shatter' : '');
-    b.style.setProperty('--c', sn.color);
-    b.disabled = !aim;
-    b.onclick = () => go(ghost ? { k: 'haunt', t: i } : { k: 'play', i: sel, t: i });
-    b.innerHTML = `
-      <div class="p-head"><span>${isAlive ? '' : isGhost ? '👻 ' : '💀 '}${p.n}</span><span>${sn.name}</span></div>
-      <div class="stats-row">
-        <span class="stat-hp">❤️ HP ${Math.max(0, p.hp)}</span>
-        <span class="stat-mp">💧 MP ${p.mp}</span>
-        <span class="stat-soul">👻 Soul ${Math.max(0, p.soul)}</span>
-        <span class="stat-g">💰 ${p.g}</span>
-      </div>
-      <div class="p-tags">
-        ${p.f ? `<span class="tag-pill">🌀 ${p.f}</span>` : ''}
-        <span class="tag-pill">ชนะ ${p.w} · แต้ม ${p.pts}</span>
-      </div>
-    `;
-    ps.append(b);
-  });
-
-  const si = $('sin-info'), dk = $('dock');
-  const mySin = SINS[s.sin];
-  si.innerHTML = `<b>${mySin.name}</b>: ${mySin.passive} | <b>เควสต์:</b> ${mySin.quest} ${s.qDone ? '✅ (สำเร็จแล้ว)' : `(${s.qVal}/${mySin.goal})`}`;
-
-  // Pre-Sin Encounter Modal
+  const stage = $('stage'), curName = v.cur >= 0 ? v.pl[v.cur].n : '';
   if (v.enc) {
-    si.innerHTML += `<div style="margin-top:6px;color:var(--gold)"><b>📜 Encounter: ${v.enc.title}</b> — ${v.enc.desc}</div>`;
-    v.enc.choices.forEach((lbl, ci) => {
-      const b = document.createElement('button'); b.className = 'btn-gold'; b.textContent = lbl;
-      b.onclick = () => send({ k: 'enc', ci }); dk.append(b);
+    stage.innerHTML = `<div class="enc-box"><div class="enc-title">📜 ${esc(v.enc.title)}</div><div class="enc-desc">${esc(v.enc.desc)}</div><div class="enc-choices" id="enc-choices"></div></div>`;
+    v.enc.choices.forEach((ch, ci) => {
+      const b = document.createElement('button'); b.className = 'tarot-btn';
+      b.innerHTML = `<span class="tarot-ico">${ch.icon}</span><span class="tarot-lbl">${esc(ch.label)}</span><span class="tarot-hint">${esc(ch.hint)}</span>`;
+      b.onclick = () => { SFX.draw(); send({ k: 'enc', ci }); };
+      $('enc-choices').append(b);
     });
-    return;
-  }
-
-  // Block Prompt
-  if (v.ask) {
-    si.innerHTML = `<b>🛡️ ${v.ask.text}</b>`;
-    v.ask.defs.forEach(i => {
-      const b = document.createElement('button'); b.className = 'btn-hot';
-      b.innerHTML = cardHtml(v.hand[i]); b.onclick = () => go({ k: 'def', i });
-      $('hand').append(b);
-    });
-    const no = document.createElement('button'); no.textContent = 'ไม่กัน'; no.onclick = () => go({ k: 'def', i: null });
-    dk.append(no);
-    return;
-  }
-
-  // Game Over
-  if (v.over) {
-    if (v.host) {
-      const nb = document.createElement('button'); nb.className = 'btn-hot'; nb.textContent = 'สู้ยกต่อไป';
-      nb.onclick = startGame; dk.append(nb);
-    } else dk.textContent = 'รอเจ้าห้องเริ่มยกต่อไป...';
-    return;
-  }
-
-  // Hand
-  if (!ghost) {
-    v.hand.forEach((k, i) => {
-      const el = (k[5] || {}).el || 'phys';
-      const b = document.createElement('button');
-      b.className = 'card-btn' + (i === sel ? ' selected' : '');
-      b.style.setProperty('--el', EL_COLOR[el]);
-      b.disabled = !turn;
-      b.innerHTML = cardHtml(k);
-      b.onclick = () => { sel = i; render(v); };
-      $('hand').append(b);
-    });
+  } else if (v.waitingEnc && v.waitingEnc.length) {
+    stage.innerHTML = `<div class="enc-box"><div class="enc-title">⏳ กำลังรอเพื่อนเลือก Encounter</div><div class="enc-desc">${v.waitingEnc.map(esc).join(', ')}</div></div>`;
+  } else if (v.ask) {
+    stage.innerHTML = `<div class="defend-banner">
+      <h3>🛡️ ${esc(v.ask.attacker)} โจมตีคุณด้วยพลัง ${v.ask.dmg}!</h3>
+      <div style="font-size:13px;color:#ffe2ea;margin-bottom:10px">${v.ask.hitLabel ? v.ask.hitLabel + ' · ' : ''}เลือกการ์ดป้องกันที่เรืองแสงสีฟ้าด้านล่าง หรือกดไม่ป้องกัน</div>
+      <button class="btn-ghost" id="btn-nodef">ไม่ป้องกัน (รับเต็ม ${v.ask.dmg})</button>
+    </div>`;
+    $('btn-nodef').onclick = () => go({ k: 'def', i: null });
+  } else if (v.over) {
+    const winP = v.pl.find(x => x.hp > 0 && x.soul > 0);
+    stage.innerHTML = `<div class="enc-box">
+      <div class="enc-title">${winP ? `🏆 ${esc(winP.n)} รอดคนสุดท้าย!` : '💀 ตายหมดทุกคน!'}</div>
+      <div class="enc-desc">จบยกที่ ${v.round} · ดูอันดับและแต้มรวมได้ที่ปุ่ม "สถิติ" ด้านบน</div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        ${v.host ? `<button class="btn-primary" style="padding:11px 24px;font-size:15px" onclick="startGame()">🔥 สู้ยกต่อไป</button>` : `<span class="pill">⏳ รอเจ้าห้องเริ่มยกต่อไป...</span>`}
+        <button class="btn-ghost" onclick="openStats()">📊 ดูสถิติ</button>
+        <button class="btn-back" onclick="goBack()">← กลับเมนู</button>
+      </div>
+    </div>`;
+  } else if (v.lastAction) {
+    const la = v.lastAction;
+    const fCol = SINS[la.fromSin]?.color || '#f7c948', tCol = SINS[la.toSin]?.color || '#ff4d6d';
+    const elCol = la.el === 'gold' ? '#f7c948' : (EL_INFO[la.el]?.color || '#f7c948');
+    stage.innerHTML = `
+      ${curName ? `<div class="stage-turn-tag">ตาของ: ${esc(curName)}</div>` : ''}
+      <div class="duel-row">
+        <div class="actor-badge" style="--c:${fCol}"><div class="actor-ring">${SINS[la.fromSin]?.icon || '🔥'}</div><div class="actor-name">${esc(la.from)}</div></div>
+        <div class="stage-arrow-big">➜</div>
+        <div class="showcase-card" style="--el:${elCol}">
+          <div class="showcase-art" style="background:${EL_INFO[la.el]?.bg || 'linear-gradient(155deg,#5a3d10,#211606)'}">${svgArt(la.art)}</div>
+          <div class="showcase-info"><div class="showcase-title">${esc(la.cardName)}</div><div class="showcase-detail">${esc(la.detail)}</div></div>
+        </div>
+        <div class="stage-arrow-big">➜</div>
+        <div class="actor-badge" style="--c:${tCol}"><div class="actor-ring">${SINS[la.toSin]?.icon || '🎯'}</div><div class="actor-name">${esc(la.to)}</div></div>
+      </div>
+      ${la.math ? `<div class="stage-math">${esc(la.math)}</div>` : ''}
+    `;
   } else {
-    si.innerHTML += '<div style="margin-top:4px;color:var(--soul)"><b>คุณเป็นวิญญาณอาฆาต:</b> แตะผู้เล่นที่มีชีวิตด้านบนเพื่อหลอนลด MP</div>';
+    stage.innerHTML = `
+      ${curName ? `<div class="stage-turn-tag">ตาของ: ${esc(curName)}</div>` : ''}
+      <div style="text-align:center;color:var(--muted)">
+        <div style="font-size:42px;margin-bottom:6px">⚔️</div>
+        <b style="color:var(--gold);font-size:17px">เวทีกลางโต๊ะพร้อมแล้ว</b>
+        <div style="font-size:13.5px;margin-top:4px">${turn ? 'เลือกการ์ดจากมือด้านล่างเพื่อเปิดศึก!' : `รอ ${esc(curName)} ลงมือ...`}</div>
+      </div>`;
   }
 
-  // Action Dock
-  if (c) {
-    if (c[0] !== 'def' && !aimed(c) && can(s, c)) {
-      const u = document.createElement('button'); u.className = 'btn-hot'; u.textContent = 'ใช้ ' + c[1];
-      u.onclick = () => go({ k: 'play', i: sel }); dk.append(u);
+  const ab = $('action-bar'), aLeft = document.createElement('div'), aRight = document.createElement('div');
+  aLeft.className = 'action-left'; aRight.className = 'action-right';
+  if (ghost) {
+    aLeft.innerHTML = `<span class="card-preview-strip">👻 คุณเป็นวิญญาณอาฆาต — แตะชื่อผู้เล่นที่เรืองแสงทางขวาเพื่อหลอนดูด MP -2</span>`;
+  } else if (v.ask) {
+    aLeft.innerHTML = `<span class="card-preview-strip">🛡️ กดการ์ดป้องกันที่เรืองแสงสีฟ้าด้านล่างเพื่อกันฮิตนี้</span>`;
+  } else if (c) {
+    const [ck, cn, cv, , ccost] = c, X = c[5] || {}, ok = can(s, c);
+    aLeft.innerHTML = `<span class="card-preview-strip"><b>${esc(cn)}</b> · ${DESC[ck](cv)} · ธาตุ${EL_INFO[X.el||'phys'].name}${ccost ? ` · MP ${ccost}` : ''}${X.tag ? ` · แท็ก ${X.tag}` : ''}</span>`;
+    if (ck !== 'def' && !aimed(c)) {
+      const ub = document.createElement('button'); ub.className = 'btn-primary btn-sm';
+      ub.disabled = !ok; ub.textContent = ok ? `ใช้ ${cn}` : 'ทรัพยากรไม่พอ';
+      ub.onclick = () => go({ k: 'play', i: sel }); aRight.append(ub);
+    } else if (aimed(c)) {
+      const tip = document.createElement('span'); tip.className = 'pill';
+      tip.style.borderColor = ok ? 'var(--hot)' : 'var(--line-soft)';
+      tip.textContent = ok ? '🎯 แตะชื่อเป้าหมายทางขวา' : '⚠️ จ่ายต้นทุนไม่ไหว';
+      aRight.append(tip);
     }
-    const ts = document.createElement('button'); ts.textContent = 'ทิ้งใบนี้ (MP +2)';
-    ts.onclick = () => go({ k: 'toss', i: sel }); dk.append(ts);
+    const tb = document.createElement('button'); tb.className = 'btn-ghost btn-sm'; tb.textContent = 'ทิ้ง (+2 MP)';
+    tb.onclick = () => go({ k: 'toss', i: sel }); aRight.append(tb);
     if (s.sin === 'glut' && !v.skilled) {
-      const ea = document.createElement('button'); ea.className = 'btn-gold'; ea.textContent = 'กินใบนี้ (HP +6)';
-      ea.onclick = () => go({ k: 'eat', i: sel }); dk.append(ea);
+      const eb = document.createElement('button'); eb.className = 'btn-gold btn-sm'; eb.textContent = '🍖 กินใบนี้ (+6 HP)';
+      eb.onclick = () => go({ k: 'eat', i: sel }); aRight.append(eb);
     }
+  } else if (turn) {
+    aLeft.innerHTML = `<span style="color:var(--gold);font-weight:700">✨ ตาของคุณ! คลิกการ์ดในมือเพื่อเลือกหรือดูรายละเอียด</span>`;
+  } else {
+    aLeft.innerHTML = `<span style="color:var(--muted)">รอ ${esc(curName || 'เจ้าห้อง')}... (คลิกการ์ดค้างดูข้อมูลได้)</span>`;
   }
   if (turn && !ghost) {
     if (s.sin === 'envy' && !v.skilled) {
       v.pl.forEach((p, i) => {
         if (i !== v.me && p.hp > 0 && p.soul > 0) {
-          const sw = document.createElement('button'); sw.textContent = 'สลับกับ ' + p.n;
-          sw.onclick = () => go({ k: 'swap', t: i }); dk.append(sw);
+          const sw = document.createElement('button'); sw.className = 'btn-sm btn-ghost'; sw.textContent = `🐍 สลับ ${p.n}`;
+          sw.onclick = () => go({ k: 'swap', t: i }); aRight.append(sw);
         }
       });
     }
     if (s.sin === 'sloth') {
-      const rs = document.createElement('button'); rs.textContent = 'นอนพัก (HP +8, MP +6)';
-      rs.onclick = () => go({ k: 'rest' }); dk.append(rs);
+      const rs = document.createElement('button'); rs.className = 'btn-sm btn-gold'; rs.textContent = '💤 นอนพัก (+8 HP, +6 MP)';
+      rs.onclick = () => go({ k: 'rest' }); aRight.append(rs);
     }
-    v.forms.forEach(f => {
-      const fb = document.createElement('button');
-      fb.className = 'btn-gold';
-      fb.disabled = !f.ok;
-      fb.textContent = `🌀 ${f.name} (HP ${f.c.hp} MP ${f.c.mp}${f.c.soul ? ' Soul ' + f.c.soul : ''}${f.cd ? ' CD:' + f.cd : ''})`;
-      fb.title = f.desc;
-      fb.onclick = () => go({ k: 'form', id: f.id });
-      dk.append(fb);
-    });
     if (!v.hand.length) {
-      const sk = document.createElement('button'); sk.textContent = 'จั่ว/ข้ามตา';
-      sk.onclick = () => go({ k: 'skip' }); dk.append(sk);
+      const sk = document.createElement('button'); sk.className = 'btn-sm btn-primary'; sk.textContent = 'จั่ว/ข้ามตา';
+      sk.onclick = () => go({ k: 'skip' }); aRight.append(sk);
     }
+  }
+  ab.append(aLeft, aRight);
+
+  const handEl = $('hand');
+  if (v.ask) {
+    v.hand.forEach((k, i) => {
+      const isDef = v.ask.defs.includes(i);
+      handEl.append(renderCardTile(k, { disabled: !isDef, dimmed: !isDef, defGlow: isDef, onclick: isDef ? () => go({ k: 'def', i }) : null }));
+    });
+  } else {
+    v.hand.forEach((k, i) => {
+      handEl.append(renderCardTile(k, {
+        disabled: ghost || v.over, selected: i === sel,
+        dimmed: ghost || (turn && !can(s, k) && k[0] !== 'def'),
+        onclick: () => { SFX.click(); sel = (sel === i ? null : i); renderGame(v); }
+      }));
+    });
+  }
+
+  const fs = $('forms-strip');
+  fs.innerHTML = `<span style="font-size:11.5px;color:var(--muted);font-weight:700">🌀 ร่างแปลง:</span>`;
+  v.forms.forEach(f => {
+    const b = document.createElement('button');
+    if (!f.unlocked) { b.className = 'form-btn locked'; b.disabled = true; b.textContent = `🔒 ${f.name}`; b.title = f.lockHint; }
+    else {
+      b.className = 'form-btn'; b.disabled = !(turn && f.ok);
+      b.textContent = `${f.name} (HP ${f.c.hp} MP ${f.c.mp}${f.c.soul ? ' S' + f.c.soul : ''}${f.cd ? ' CD:' + f.cd : ''})`;
+      b.title = f.desc; b.onclick = () => go({ k: 'form', id: f.id });
+    }
+    fs.append(b);
+  });
+  [['blood','Alucard (ใช้แท็ก blood)'],['jojo','Kars (ใช้แท็ก jojo)'],['honkai','Herrscher (ใช้แท็ก honkai)']]
+    .filter(([tag]) => !s.tags[tag])
+    .forEach(([, lbl]) => { const sp = document.createElement('span'); sp.className = 'form-btn locked'; sp.textContent = '🔒 ' + lbl; fs.append(sp); });
+
+  const roster = $('roster');
+  v.pl.forEach((p, i) => {
+    const sn = SINS[p.sin], isAlive = p.hp > 0 && p.soul > 0, isGhost = p.hp <= 0 && p.soul > 0;
+    const aim = turn && i !== v.me && isAlive && (ghost || (c && aimed(c) && can(s, c)));
+    const btn = document.createElement('button');
+    btn.className = ['p-bar', i === v.me && 'is-me', i === v.cur && 'active-turn', aim && 'targetable', isGhost && 'dead-ghost', p.soul <= 0 && 'dead-shatter'].filter(Boolean).join(' ');
+    btn.style.setProperty('--c', sn.color); btn.disabled = !aim;
+    btn.onclick = () => go(ghost ? { k: 'haunt', t: i } : { k: 'play', i: sel, t: i });
+    btn.innerHTML = `
+      <div class="pb-top">
+        <span class="pb-name">${isAlive ? '' : isGhost ? '👻 ' : '💀 '}${esc(p.n)}${i === v.me ? ' <small style="color:var(--gold)">(คุณ)</small>' : ''}</span>
+        <span class="pb-sin" style="--c:${sn.color}">${sn.icon} ${sn.name}</span>
+      </div>
+      <div class="pb-gauges">
+        <div class="g-box"><div class="g-lbl"><span style="color:var(--hp)">❤️ HP</span><span>${Math.max(0, p.hp)}/70</span></div><div class="g-track"><div class="g-fill-hp" style="width:${Math.max(0, Math.min(100, (p.hp/70)*100))}%"></div></div></div>
+        <div class="g-box"><div class="g-lbl"><span style="color:var(--soul)">👻 Soul</span><span>${Math.max(0, p.soul)}/10</span></div><div class="g-track"><div class="g-fill-soul" style="width:${Math.max(0, Math.min(100, (p.soul/10)*100))}%"></div></div></div>
+      </div>
+      <div class="pb-meta">
+        <div class="pb-nums"><span style="color:var(--mp)">💧 ${p.mp}</span><span style="color:var(--money)">💰 ${p.g}</span><span style="color:var(--muted);font-weight:600">🏆 ${p.w} · ${p.pts}pt</span></div>
+        <div class="pb-pills">
+          ${aim ? `<span class="mini-pill aim">🎯 เลือกเป้า</span>` : ''}
+          ${p.f ? `<span class="mini-pill form">🌀 ${esc(p.f)} (${p.fTurns})</span>` : ''}
+          ${p.bonusGuard ? `<span class="mini-pill">🛡️+${p.bonusGuard}</span>` : ''}
+          ${p.rev ? `<span class="mini-pill">✨ชุบ</span>` : ''}
+          ${p.skip ? `<span class="mini-pill">⛓️ข้าม ${p.skip}</span>` : ''}
+          ${p.nextAtkBonus ? `<span class="mini-pill">🔥+${p.nextAtkBonus}</span>` : ''}
+        </div>
+      </div>`;
+    roster.append(btn);
+  });
+
+  const feed = $('feed');
+  if (sideTab === 'log') {
+    feed.innerHTML = v.logs.length ? v.logs.map(l => `<div class="feed-item ${l.kind || ''}">${esc(l.text)}</div>`).join('') : `<div style="color:var(--muted);text-align:center;padding:16px">ยังไม่มีเหตุการณ์</div>`;
+  } else {
+    feed.innerHTML = v.miracles.length ? v.miracles.map(m => `<div class="feed-item form"><b>${esc(m.who)}: ${esc(m.title)}</b><br><span style="color:var(--muted)">${esc(m.detail)}</span></div>`).join('') : `<div style="color:var(--muted);text-align:center;padding:16px">ยังไม่มีปาฏิหาริย์หรือร่างแปลงถูกใช้</div>`;
   }
 }
 
 /* =========================================================
-   MODALS: BIBLE, SHOP, SETTINGS
+   MODALS (Every modal has ← ย้อนกลับ!)
    ========================================================= */
-function closeModal() { $('modal-root').innerHTML = ''; }
-function openBible() {
+function closeModal() { SFX.click(); $('modal-root').innerHTML = ''; }
+function modalShell(title, bodyHtml) {
   $('modal-root').innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">
-    <h2>📖 Bible: กติกา บาป ธาตุ และร่างแปลง</h2>
-    <p><b>วิญญาณ (Soul):</b> เริ่ม 10 | เงินไม่พอจะถูกหัก Soul แทน (ขาดทุก 5 หัก 1) | ตาย HP = วิญญาณอาฆาต (หลอน MP ได้, ห้ามตีปกติ) | Soul หมด = สลายทันที</p>
-    <h3>ธาตุ</h3>
-    <div class="info-grid">${Object.entries(EL_NAME).map(([k, v]) => `<div class="info-box"><b style="color:${EL_COLOR[k]}">● ${v}</b></div>`).join('')}</div>
-    <h3 style="margin-top:10px">บาปทั้ง 7 & เควสต์</h3>
-    <div class="info-grid">${Object.values(SINS).map(s => `<div class="info-box"><b style="color:${s.color}">${s.name}</b><br>${s.passive}<br><small>เควสต์: ${s.quest}</small></div>`).join('')}</div>
-    <h3 style="margin-top:10px">ร่างแปลง (ปลดล็อกจากประวัติการใช้การ์ด)</h3>
-    <div class="info-grid">${Object.values(FORM_DEFS).map(f => `<div class="info-box"><b>${f.name}</b><br>${f.desc}</div>`).join('')}</div>
-    <div style="text-align:right;margin-top:12px"><button onclick="closeModal()">ปิด</button></div>
+    <div class="modal-head"><button class="btn-sm btn-back" onclick="closeModal()">← ย้อนกลับ</button><h2>${title}</h2><span style="width:76px"></span></div>
+    <div class="modal-body">${bodyHtml}</div>
   </div></div>`;
+}
+function openConfirmLeave() {
+  modalShell('ออกจากยกนี้?', `
+    <p style="margin-top:0;color:var(--muted)">หากย้อนกลับจะกลับไปที่หน้าเมนูหลัก (สถิติที่เล่นจบไปแล้วจะยังอยู่)</p>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
+      <button class="btn-ghost" onclick="closeModal()">เล่นต่อ</button>
+      <button class="btn-primary" onclick="closeModal();teardownNet();screenMode='menu';netStatus='';renderScreen()">← กลับเมนูหลัก</button>
+    </div>`);
+}
+function openBible() {
+  SFX.click();
+  const tabs = [['rules','กติกา & วิญญาณ'],['el','ธาตุ'],['sins','บาป 7 & เควสต์'],['forms','ร่างแปลง'],['cards','การ์ดทั้งหมด'],['world','สนาม & เวลา']];
+  let html = `<div class="tab-row" style="margin-bottom:14px;flex-wrap:wrap">${tabs.map(([id,l]) => `<button class="tab-btn ${bibleTab===id?'active':''}" onclick="bibleTab='${id}';openBible()">${l}</button>`).join('')}</div>`;
+  if (bibleTab === 'rules') {
+    html += `<div class="info-grid">
+      <div class="info-card"><b>❤️ HP (เลือด)</b><br>เริ่มต้น 60 / สูงสุด 70 หาก HP หมดแต่ Soul ยังเหลือ จะกลายเป็น <b>วิญญาณอาฆาต</b> (ห้ามตี HP ทำได้แค่หลอนลด MP -2)</div>
+      <div class="info-card"><b>👻 Soul (วิญญาณ)</b><br>เริ่มต้น 10 ฟื้นยากมาก · ถ้าเงินไม่พอจ่ายหนี้/บังคับซื้อจะหัก Soul 1 ต่อเงินขาด 5 · <b>Soul เหลือ 0 = สลายตายทันที</b></div>
+      <div class="info-card"><b>🎲 เรท Pure RNG</b><br>จั่วสุ่มเท่ากันต่อใบในกอง (ใบแรงมีจำนวนก๊อปปี้น้อย และมีต้นทุน MP/HP/Soul ชัดเจน)</div>
+      <div class="info-card"><b>🛡️ กันหลายฮิต</b><br>การโจมตีหลายฮิต (เช่น หมัดรัว 5 ครั้ง) จะถามเลือกการ์ดป้องกันแยก <b>ทีละฮิต</b></div>
+    </div>`;
+  } else if (bibleTab === 'el') {
+    html += `<div class="info-grid">${Object.values(EL_INFO).map(e => `<div class="info-card"><b style="color:${e.color}">● ธาตุ${e.name}</b><br>${e.desc}</div>`).join('')}</div>`;
+  } else if (bibleTab === 'sins') {
+    html += `<div class="info-grid">${Object.values(SINS).map(s => `<div class="info-card" style="border-left:4px solid ${s.color}"><b>${s.icon} ${s.name}</b><br>${s.passive}<br><small style="color:var(--gold)">เควสต์: ${s.quest} → ${s.reward}</small></div>`).join('')}</div>`;
+  } else if (bibleTab === 'forms') {
+    html += `<p style="color:var(--muted);margin-top:0">เปิดได้ทีละ 1 ร่าง · คูลดาวน์แยกตัว · ตื่นบาปปลดเมื่อเควสต์สำเร็จ / HP≤45 / รอบ 2+</p>
+      <div class="info-grid">${Object.values(FORM_DEFS).map(f => `<div class="info-card"><b>🌀 ${f.name}</b><br>${f.desc}<br><small style="color:var(--muted)">ต้นทุนฐาน: HP ${f.cost.hp} MP ${f.cost.mp}${f.cost.soul?' Soul '+f.cost.soul:''}${f.reqTag?' · ต้องใช้แท็ก '+f.reqTag:''}</small></div>`).join('')}</div>`;
+  } else if (bibleTab === 'cards') {
+    html += `<div class="info-grid">${CARDS.map(c => `<div class="info-card"><b>${c[1]}</b> (${c[3]} ใบ)<br>${DESC[c[0]](c[2])} · ธาตุ${EL_INFO[(c[5]||{}).el||'phys'].name}${(c[5]||{}).tag?` · แท็ก ${(c[5]||{}).tag}`:''}</div>`).join('')}</div>`;
+  } else {
+    html += `<div class="info-grid">
+      ${Object.values(DAY_META).map(d => `<div class="info-card"><b>${d.icon} ${d.label}</b><br>${d.desc}</div>`).join('')}
+      ${FIELDS.map(f => `<div class="info-card"><b>🗺️ ${f.name}</b><br>${f.desc}</div>`).join('')}
+    </div>`;
+  }
+  modalShell('📖 Bible: คู่มือศึกวนนรก', html);
 }
 function openShop() {
-  if (!P && !hostConn) return;
-  $('modal-root').innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">
-    <h2>🛒 ร้านค้านรก (ช่องใช้เงิน)</h2>
-    <p style="font-size:12px;color:var(--muted)">ซื้อได้ทันทีในเทิร์นของคุณ (ไม่เสียจังหวะโจมตี)</p>
-    <div class="info-grid">${SHOP_ITEMS.map(it => `<div class="info-box"><b>${it.name}</b> (${it.cost} เงิน)<br>${it.desc}<br><button class="btn-small btn-gold" style="margin-top:6px" onclick="send({k:'shop',id:'${it.id}'});closeModal()">ซื้อ</button></div>`).join('')}</div>
-    <div style="text-align:right;margin-top:12px"><button onclick="closeModal()">ปิด</button></div>
-  </div></div>`;
+  if (!lastView || screenMode !== 'game') return;
+  SFX.click();
+  const s = lastView.pl[lastView.me];
+  const isTurn = lastView.wait && !lastView.ask && !lastView.enc && s.hp > 0 && s.soul > 0;
+  const html = `
+    <p style="margin-top:0;color:var(--muted)">เงินของคุณตอนนี้: <b style="color:var(--money);font-size:16px">💰 ${s.g}</b> · ${isTurn ? '✅ ซื้อได้ทันทีในเทิร์นนี้ (ไม่เสียตา)' : '⏳ ซื้อได้เฉพาะตอนถึงเทิร์นของคุณ'}</p>
+    <div class="info-grid">${SHOP_ITEMS.map(it => {
+      const afford = isTurn && s.g >= it.cost && (it.id !== 'soul_drop' || s.soul < 10) && (it.id !== 'shield_up' || s.bonusGuard < 3);
+      return `<div class="info-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:8px">
+        <div><b>${it.icon} ${it.name}</b> <span style="color:var(--money);font-weight:700">(${it.cost} เงิน)</span><br>${it.desc}</div>
+        <button class="btn-sm btn-gold" ${afford ? '' : 'disabled'} onclick="send({k:'shop',id:'${it.id}',selIdx:${sel===null?0:sel}});closeModal()">${afford ? 'ซื้อเลย' : (isTurn ? 'เงินไม่พอ/เต็มแล้ว' : 'รอเทิร์นของคุณ')}</button>
+      </div>`;
+    }).join('')}</div>`;
+  modalShell('🛒 ร้านค้านรก (ช่องทางใช้เงิน)', html);
+}
+function openStats() {
+  SFX.click();
+  const src = (lastView && lastView.stats) || stats;
+  const rows = Object.entries(src).sort((a, b) => b[1].pts - a[1].pts || b[1].wins - a[1].wins);
+  const html = rows.length
+    ? `<table class="stat-tbl"><thead><tr><th>ผู้เล่น</th><th>ชนะ (ยก)</th><th>แต้มรวม</th><th>ประวัติอันดับ</th></tr></thead><tbody>
+        ${rows.map(([n, d]) => `<tr><td><b>${esc(n)}</b></td><td>🏆 ${d.wins}</td><td>${d.pts}</td><td>${(d.placements||[]).map(p => '#' + p).join(', ') || '-'}</td></tr>`).join('')}
+      </tbody></table>`
+    : `<p style="text-align:center;color:var(--muted)">ยังไม่มีสถิติการแข่ง — เล่นจบยกแรกเพื่อเริ่มบันทึก!</p>`;
+  modalShell('📊 สถิติข้ามยก', html);
 }
 function openSettings() {
-  $('modal-root').innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">
-    <h2>⚙️ ตั้งค่าห้อง</h2>
-    <label style="display:block;margin:8px 0"><input type="checkbox" ${settings.timeCycle ? 'checked' : ''} onchange="settings.timeCycle=this.checked"> เปิดจังหวะเวลา (กลางวัน / กลางคืน / เช้ามืด)</label>
-    <label style="display:block;margin:8px 0"><input type="checkbox" ${settings.randomField ? 'checked' : ''} onchange="settings.randomField=this.checked"> เปิดสนามสุ่ม (Field)</label>
-    <label style="display:block;margin:8px 0"><input type="checkbox" ${settings.preEncounter ? 'checked' : ''} onchange="settings.preEncounter=this.checked"> เปิด Pre-Sin Encounter ก่อนเริ่มยก</label>
-    <div style="text-align:right;margin-top:12px"><button onclick="closeModal()">ปิด</button></div>
-  </div></div>`;
+  SFX.click();
+  modalShell('⚙️ ตั้งค่าห้อง & เสียง', `
+    <div class="setting-row"><div><b>จังหวะเวลา (กลางวัน / กลางคืน / เช้ามืด)</b><br><small style="color:var(--muted)">วนอัตโนมัติเปลี่ยนเมต้าสายมืดและการฟื้น MP</small></div><input type="checkbox" ${settings.timeCycle?'checked':''} onchange="settings.timeCycle=this.checked"></div>
+    <div class="setting-row"><div><b>สนามสุ่ม (Field)</b><br><small style="color:var(--muted)">สุ่มลานประลอง โทเกะ ตลาดมืด ดันเจี้ยนแตก</small></div><input type="checkbox" ${settings.randomField?'checked':''} onchange="settings.randomField=this.checked"></div>
+    <div class="setting-row"><div><b>Pre-Sin Encounter</b><br><small style="color:var(--muted)">ให้เลือกไพ่เหตุการณ์พร้อมกันก่อนเริ่มสู้</small></div><input type="checkbox" ${settings.preEncounter?'checked':''} onchange="settings.preEncounter=this.checked"></div>
+    <div class="setting-row"><div><b>ระดับเสียงเอฟเฟกต์</b><br><small style="color:var(--muted)">ปรับเสียงติ๊ก โจมตี กัน วิญญาณ และร่างแปลง</small></div><input class="vol-slider" type="range" min="0" max="1" step="0.05" value="${muted?0:volume}" oninput="setVolume(this.value)"></div>
+    <p style="font-size:12px;color:var(--muted);margin-top:10px">หมายเหตุ: การตั้งค่าสนาม/เวลา/Encounter ใช้ค่าจากเจ้าห้องและมีผลตั้งแต่ยกถัดไป</p>
+  `);
 }
 
-renderMenu();
+renderScreen();
 </script>
 </body>
 </html>
