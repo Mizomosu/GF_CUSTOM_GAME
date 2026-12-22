@@ -1,209 +1,1015 @@
 <!doctype html>
-<html lang="th"><head><meta charset="utf-8">
+<html lang="th">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ศึกวนนรก</title>
-<link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Anuphan:wght@400;600&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#e9e1ea;--fg:#241527;--card:#fbf7fb;--line:#8d6f90;--hot:#a3123a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root{--bg:#1d1022;--fg:#f3e6ee;--card:#2e1a34;--line:#76507c;--hot:#ff6b7f;color-scheme:dark}}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Anuphan,sans-serif}
-main{max-width:640px;margin:auto;padding:12px}
-h1{font:28px Chonburi,serif;color:var(--hot);margin:0 0 8px}
-.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:6px;margin:8px 0}
-button,select,input{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px}
-button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
-input{width:7em}
-.on{outline:3px solid var(--hot)}
-.p{text-align:left;border-top:5px solid var(--c);font-size:13px;padding:6px}.p:disabled{opacity:1}
-#log{height:4.5em;overflow:auto;border-block:1px solid var(--line);padding:6px 0;font-size:14px}
-#x{position:sticky;bottom:env(safe-area-inset-bottom,0px);background:var(--bg);padding:6px 0;margin:0}
-small{display:block;opacity:.8}#err{color:var(--hot)}
-</style>
+<title>ศึกวนนรก — Upgraded</title>
+<link href="https://fonts.googleapis.com/css2?family=Chonburi&family=Anuphan:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-</head><body><main><h1>ศึกวนนรก</h1><div id="app"></div></main>
+<style>
+:root {
+  --bg: #160c1b;
+  --panel: #24132b;
+  --card: #311a3b;
+  --card-hover: #3f224d;
+  --line: #6b4573;
+  --fg: #f4eaf2;
+  --muted: #b9a1be;
+  --hot: #ff5b76;
+  --gold: #f5b942;
+  --mp: #4ea8ff;
+  --hp: #ff5e5e;
+  --soul: #b28dff;
+  --money: #4cd97b;
+  --light: #ffe082;
+  --dark: #c084fc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, #2d1436 0%, var(--bg) 55%);
+  color: var(--fg);
+  font: 14px/1.45 Anuphan, system-ui, sans-serif;
+  min-height: 100vh;
+}
+.app-wrap { max-width: 980px; margin: 0 auto; padding: 10px 12px 90px; }
+h1, h2, h3 { font-family: Chonburi, serif; margin: 0; }
+button, select, input {
+  font: inherit;
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+button { cursor: pointer; transition: transform .08s ease, background .15s ease, border-color .15s ease; }
+button:hover:not(:disabled) { background: var(--card-hover); border-color: var(--hot); }
+button:active:not(:disabled) { transform: scale(.97); }
+button:disabled { opacity: .42; cursor: not-allowed; }
+.btn-hot { background: #8f1d42; border-color: var(--hot); font-weight: 600; }
+.btn-hot:hover:not(:disabled) { background: #b12553; }
+.btn-gold { background: #6b4e10; border-color: var(--gold); }
+.btn-small { padding: 4px 8px; font-size: 12px; }
+
+/* Top Bar */
+.topbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px; padding: 8px 12px; background: rgba(36,19,43,.92);
+  border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px;
+  position: sticky; top: 6px; z-index: 20; backdrop-filter: blur(8px);
+}
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand h1 { font-size: 20px; color: var(--hot); }
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+  border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: #3a2045; border: 1px solid var(--line);
+}
+.badge.code { background: #1e2d3b; border-color: var(--mp); color: #9ad1ff; }
+.badge.time-DAY { background: #4f3d16; border-color: var(--gold); color: #ffe59e; }
+.badge.time-NIGHT { background: #26183d; border-color: var(--dark); color: #e2c2ff; }
+.badge.time-DAWN { background: #422536; border-color: #ff9eb5; color: #ffd4df; }
+
+/* Status Strip */
+.world-strip {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+  margin-bottom: 10px; font-size: 12px;
+}
+
+/* Players Grid */
+.players-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 8px; margin-bottom: 10px;
+}
+.p-card {
+  text-align: left; padding: 8px 10px; border-radius: 10px;
+  background: var(--panel); border: 1px solid var(--line);
+  border-top: 4px solid var(--c, var(--hot));
+  position: relative;
+}
+.p-card.active-turn { box-shadow: 0 0 0 2px var(--gold); }
+.p-card.targetable { box-shadow: 0 0 0 2px var(--hot); animation: pulse 1.2s infinite; }
+.p-card.dead-ghost { opacity: .78; border-style: dashed; }
+.p-card.dead-shatter { opacity: .45; filter: grayscale(.8); }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 2px var(--hot); } 50% { box-shadow: 0 0 12px 2px var(--hot); } }
+.p-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 4px; }
+.stats-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px 6px; font-size: 12px; }
+.stat-hp { color: var(--hp); } .stat-mp { color: var(--mp); }
+.stat-soul { color: var(--soul); } .stat-g { color: var(--money); }
+.p-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; font-size: 11px; }
+.tag-pill { background: #3b2345; padding: 1px 6px; border-radius: 4px; border: 1px solid #5d3d6a; }
+
+/* Center Stage (God Field style) */
+.stage {
+  background: linear-gradient(135deg, rgba(49,26,59,.95), rgba(29,15,36,.95));
+  border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+  margin-bottom: 10px; min-height: 110px;
+  display: grid; grid-template-columns: 1fr 260px; gap: 10px;
+}
+@media(max-width: 720px) { .stage { grid-template-columns: 1fr; } }
+.stage-main { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 6px; }
+.stage-flow { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 15px; font-weight: 700; }
+.stage-arrow { color: var(--hot); font-size: 20px; }
+.stage-card-box {
+  background: var(--card); border: 2px solid var(--gold); border-radius: 10px;
+  padding: 6px 12px; min-width: 170px;
+}
+.stage-log {
+  background: rgba(15,8,19,.55); border: 1px solid #4c3056; border-radius: 8px;
+  padding: 6px 8px; height: 112px; overflow-y: auto; font-size: 12px; line-height: 1.45;
+}
+.log-item { padding: 2px 0; border-bottom: 1px dashed rgba(255,255,255,.07); }
+
+/* Sin Banner & Hand */
+.sin-banner {
+  background: rgba(36,19,43,.9); border-left: 4px solid var(--gold);
+  border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; font-size: 13px;
+}
+.hand-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 7px; margin-bottom: 10px;
+}
+.card-btn {
+  text-align: left; padding: 8px; border-radius: 10px; min-height: 92px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--el, #9c7ca8);
+}
+.card-btn.selected { outline: 2px solid var(--gold); background: #472557; }
+.card-btn .c-title { font-weight: 700; font-size: 13px; }
+.card-btn .c-desc { font-size: 11px; color: var(--muted); }
+.card-btn .c-cost { font-size: 11px; color: #ffd479; margin-top: 4px; }
+
+/* Sticky Action Dock */
+.action-dock {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  background: rgba(22,12,27,.95); border-top: 1px solid var(--line);
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  z-index: 30; backdrop-filter: blur(8px);
+}
+.action-inner {
+  max-width: 980px; margin: 0 auto;
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center;
+}
+
+/* Modal */
+.modal-bg {
+  position: fixed; inset: 0; background: rgba(0,0,0,.7);
+  display: flex; align-items: center; justify-content: center;
+  padding: 14px; z-index: 100;
+}
+.modal {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  max-width: 680px; width: 100%; max-height: 86vh; overflow-y: auto; padding: 16px;
+}
+.modal h2 { font-size: 20px; color: var(--hot); margin-bottom: 10px; }
+.info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.info-box { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-size: 12px; }
+
+/* Menu / Lobby */
+.panel-box {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+  padding: 18px; max-width: 560px; margin: 24px auto; text-align: center;
+}
+.row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 10px 0; }
+.err { color: var(--hot); font-weight: 600; min-height: 1.2em; }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app-wrap">
+  <div id="topbar" class="topbar">
+    <div class="brand">
+      <h1>ศึกวนนรก</h1>
+      <span id="room-badge" class="badge code hidden"></span>
+    </div>
+    <div class="row" style="margin:0">
+      <button class="btn-small" onclick="openBible()">📖 Bible</button>
+      <button class="btn-small" id="shop-btn" onclick="openShop()" style="display:none">🛒 ร้านค้า</button>
+      <button class="btn-small" id="sound-btn" onclick="toggleSound()">🔊 เสียง: เปิด</button>
+      <button class="btn-small" onclick="openSettings()">⚙️ ตั้งค่า</button>
+      <button class="btn-small" id="leave-btn" onclick="leaveGame()" style="display:none">🚪 ออก</button>
+    </div>
+  </div>
+  <div id="app"></div>
+</div>
+<div id="modal-root"></div>
+
 <script>
-const S={pride:['👑 อหังการ','#c99a1e','สะท้อนดาเมจ 1/4 แต่ใช้การ์ดซื้อของไม่ได้'],greed:['💰 โลภะ','#2f9e5b','ตีโดนได้เงิน 4 แต่ถือ 30 ขึ้นไปจะโดนแรงขึ้น 3'],lust:['💋 ราคะ','#e0488b','30% ศัตรูหันไปตีคนอื่น แต่เกราะกันได้น้อยลง 2'],envy:['🐍 ริษยา','#1b9aaa','เทิร์นละครั้ง สุ่มสลับการ์ดกับเป้า'],glut:['🍖 ตะกละ','#d9731a','กินการ์ดฟื้น 5 HP ถ้าอด 3 เทิร์นเสีย 5'],wrath:['🔥 โทสะ','#d33a2c','HP ยิ่งน้อยยิ่งตีแรง ต่ำกว่า 30 อาจตีมั่ว'],sloth:['💤 เกียจคร้าน','#6c72c9','นอนพักฟื้น HP และ MP ได้ แต่จั่วช้า']};
-const C=[['atk','มีดสนิม',6,5],['atk','โซ่ตรวน',9,5],['atk','สามง่าม',12,3],['atk','ค้อนยมทูต',18,1],['def','ฝาหม้อทองแดง',5,5],['def','เกราะกระดูก',9,3],['def','บานประตูนรก',16,1],['heal','น้ำตาเทวดา',10,3],['mp','ธูปเก่า',8,3],['spell','ไฟอเวจี',14,3,8],['spell','อสนีกลางกบาล',22,1,14],['buy','ซื้อของโจร',8,2],['sell','ยัดขายของสาป',8,2],['sac','สังเวยเลือด',12,2,0,{tag:'blood'}],['gold','เบี้ยปากผี',12,2],['atk','หมัดรัวห้าครั้ง',3,2,0,{n:5}],['atk','ดาบดูดโลหิต',7,2,0,{drain:.5,tag:'blood'}],['atk','เคียวยมทูต',12,2,0,{el:'dark'}],['atk','มีดกรีดวิญญาณ',8,3,0,{el:'dark'}],['def','ผ้าคลุมศักดิ์สิทธิ์',8,3,0,{el:'light'}],['spell','เปลวสาปแช่ง',16,2,0,{hp:8}],['spell','คำสาปอัมพาต',4,1,6,{soul:1,skip:2}],['aoe','ระเบิดแสง',9,1,9,{el:'light'}],['time','หยุดเวลา',0,1,12,{soul:2,once:1}],['ward','อาลัยก่อนตาย',0,2,0,{soul:1}],['soulheal','ชำระวิญญาณ',2,1],['soulsell','ขายวิญญาณ',15,2],['steal','ล้วงกระเป๋า',0,3,2]];
-const D={aoe:v=>'ตีทุกคน '+v,time:()=>'ได้เล่นอีกเทิร์น',ward:()=>'ตาย HP ครั้งหน้าฟื้น 12',soulheal:v=>'ฟื้นวิญญาณ '+v,soulsell:v=>'เสีย 2 วิญญาณ ได้เงิน '+v,steal:()=>'ขโมยการ์ดสุ่ม 1 ใบ',atk:v=>'โจมตี '+v,def:v=>'ป้องกัน '+v,heal:v=>'ฟื้น HP '+v,mp:v=>'เพิ่ม MP '+v,spell:v=>'เวท '+v+' กันไม่ได้',buy:v=>'จ่าย '+v+' สุ่มเอาการ์ดเป้า',sell:v=>'เป้าจ่าย '+v+' และเจ็บ 4',sac:v=>'เสีย 6 HP ได้ MP '+v,gold:v=>'ได้เงิน '+v};
-const BN=['ไอ้ดำ','เจ๊หมวย','ลุงชัย','น้องฝน','พี่ต้น','ยายแต๋ว'];
-const deck=C.flatMap(c=>Array(c[3]).fill(c)),R=a=>a[Math.random()*a.length|0],aimed=c=>['atk','spell','buy','sell','steal'].includes(c[0]),$=id=>document.getElementById(id),wait=()=>new Promise(r=>setTimeout(r,800));
-const can=(p,c)=>{const x=c[5]||{};return !(p.mp<(c[4]||0))&&!(x.hp&&p.hp<=x.hp)&&!(x.soul&&p.soul<=x.soul)&&!(x.once&&p.once&&p.once[c[1]])&&!(c[0]=='buy'&&p.sin=='pride')&&!(c[0]=='soulsell'&&p.soul<=2)};
-let P,cur,done=null,ask=null,skilled,logs=[],round=0,wins={},over=true,mode='menu',net,hostConn,myName='',code='',lobby=[],botsN=3,sel=null;
-const up=p=>p.hp>0&&p.soul>0,alive=()=>P.filter(up),fm=(p,k)=>p.form&&p.form.mod[k]||0,chk=p=>{if(p.hp<=0&&p.soul>0&&p.rev){p.rev=0;p.hp=12;log('✨ '+p.n+' ฟื้นคืนชีพ')}},foes=p=>alive().filter(x=>x!==p),err=t=>{const e=$('err');if(e)e.textContent=t};
-const log=t=>{logs=[t,...logs].slice(0,6);sync()};
-const draw=p=>{if(p.sin=='sloth'&&(p.lazy=!p.lazy))return;if(p.hand.length<7)p.hand.push(R(deck))};
-const use=(p,c)=>{p.hand.splice(p.hand.indexOf(c),1);draw(p)};
-const pay=(p,n)=>{const m=Math.min(p.g,n);p.g-=m;if(n>m){const s=Math.ceil((n-m)/5);p.soul-=s;log('👻 '+p.n+' จ่ายไม่พอ เสียวิญญาณ '+s)}},heal=(p,n)=>p.hp=Math.min(70,p.hp+n);
+/* =========================================================
+   DATA-DRIVEN REGISTRIES (เพิ่มข้อมูลใหม่ได้ที่นี่โดยไม่แก้เอ็นจิน)
+   ========================================================= */
+const SINS = {
+  pride: { name: '👑 อหังการ', color: '#c99a1e', passive: 'สะท้อนดาเมจ 25% แต่ใช้การ์ดซื้อของไม่ได้', quest: 'สะท้อนดาเมจ 2 ครั้ง → ได้ MP +6 และเงิน +10', goal: 2, qKey: 'reflects' },
+  greed: { name: '💰 โลภะ', color: '#2f9e5b', passive: 'ตีโดนได้เงิน +4 แต่ถือ 30+ จะโดนแรงขึ้น +3', quest: 'สะสมเงินแตะ 35 → ได้ MP +5 และจั่ว 1', goal: 35, qKey: 'gold_peak' },
+  lust:  { name: '💋 ราคะ', color: '#e0488b', passive: '25% ศัตรูหันไปตีคนอื่น แต่เกราะกันน้อยลง 1', quest: 'หลบ/เบี่ยงเป้า 2 ครั้ง → ฟื้น HP +8', goal: 2, qKey: 'dodges' },
+  envy:  { name: '🐍 ริษยา', color: '#1b9aaa', passive: 'เทิร์นละครั้ง สุ่มสลับการ์ดกับเป้าหมาย', quest: 'สลับหรือขโมยการ์ด 2 ครั้ง → ได้เงิน +12', goal: 2, qKey: 'swaps' },
+  glut:  { name: '🍖 ตะกละ', color: '#d9731a', passive: 'กินการ์ดฟื้น HP +6 (อด 3 เทิร์นเสีย 5 HP)', quest: 'กินการ์ด 2 ใบ → ฟื้น HP +6 และ MP +4', goal: 2, qKey: 'eats' },
+  wrath: { name: '🔥 โทสะ', color: '#d33a2c', passive: 'HP ยิ่งน้อยยิ่งตีแรง (ต่ำกว่า 30 มีโอกาสตีมั่ว 20%)', quest: 'ทำดาเมจรวม 25 → บัฟตีครั้งหน้า +4', goal: 25, qKey: 'dmg_dealt' },
+  sloth: { name: '💤 เกียจคร้าน', color: '#6c72c9', passive: 'นอนพักฟื้น HP +8 และ MP +6 ได้', quest: 'นอนพัก 2 ครั้ง → ฟื้น Soul +1 (ไม่เกิน 10)', goal: 2, qKey: 'rests' }
+};
 
-async function attack(a,t,v,block,x={}){
- if(t.sin=='lust'&&Math.random()<.3){const o=foes(a).filter(x=>x!==t);if(o.length){t=R(o);log('💋 เสน่ห์ทำให้หันไปตี '+t.n)}}
- let guard=0,lg=false;
- if(block){const di=t.hand.map((c,i)=>c[0]=='def'?i:-1).filter(i=>i>=0);let d=null;
-  if(di.length){
-   if(t.kind!='bot'){const i=await new Promise(r=>{ask={p:t,text:a.n+' โจมตีคุณ '+v+' จะกันด้วยอะไร',defs:di,r};sync()});ask=null;d=t.hand[i]&&t.hand[i][0]=='def'?t.hand[i]:null}
-   else d=di.map(i=>t.hand[i]).sort((x,y)=>y[2]-x[2])[0];
+const FORM_DEFS = {
+  sin_pride: { form_system: 'sin_awakening', name: 'ตื่นบาป: อหังการ', cost: { hp: 8, mp: 6 }, dur: 2, cd: 2, mod: { guard: 4, reflect: 0.4 }, desc: 'เกราะ +4, สะท้อน 40%' },
+  sin_greed: { form_system: 'sin_awakening', name: 'ตื่นบาป: โลภะ', cost: { hp: 8, mp: 6 }, dur: 2, cd: 2, mod: { atk: 3, drain: 0.3 }, desc: 'โจมตี +3, ดูดเลือด 30%' },
+  sin_lust:  { form_system: 'sin_awakening', name: 'ตื่นบาป: ราคะ', cost: { hp: 8, mp: 6 }, dur: 2, cd: 2, mod: { guard: 3, drain: 0.35 }, desc: 'เกราะ +3, ดูดเลือด 35%' },
+  sin_envy:  { form_system: 'sin_awakening', name: 'ตื่นบาป: ริษยา', cost: { hp: 8, mp: 6 }, dur: 2, cd: 2, mod: { atk: 2, reflect: 0.25 }, desc: 'โจมตี +2, สะท้อน 25%' },
+  sin_glut:  { form_system: 'sin_awakening', name: 'ตื่นบาป: ตะกละ', cost: { hp: 8, mp: 6 }, dur: 2, cd: 2, mod: { drain: 0.45, regen: 3 }, desc: 'ดูดเลือด 45%, ฟื้น HP +3/เทิร์น' },
+  sin_wrath: { form_system: 'sin_awakening', name: 'ตื่นบาป: โทสะ', cost: { hp: 8, mp: 6 }, dur: 2, cd: 2, mod: { atk: 5, guard: -2 }, desc: 'โจมตี +5, เกราะ -2' },
+  sin_sloth: { form_system: 'sin_awakening', name: 'ตื่นบาป: เกียจคร้าน', cost: { hp: 6, mp: 6 }, dur: 2, cd: 2, mod: { regen: 5, guard: 4 }, desc: 'ฟื้น HP +5/เทิร์น, เกราะ +4' },
+  blood_release: { form_system: 'hellsing_release', name: 'Alucard: ปลดมนตราเลือด', reqTag: 'blood', cost: { hp: 10, mp: 8, soul: 1 }, dur: 2, cd: 3, mod: { atk: 5, drain: 0.5, guard: -3 }, desc: 'โจมตี +5, ดูดเลือด 50%, เกราะ -3' },
+  jojo_kars: { form_system: 'jojo_evolution', name: 'Kars: สุดยอดสิ่งมีชีวิต', reqTag: 'jojo', cost: { hp: 12, mp: 10 }, dur: 2, cd: 2, mod: { atk: 4, guard: 4, regen: 3 }, desc: 'โจมตี +4, เกราะ +4, ฟื้น +3/เทิร์น' },
+  honkai_herrscher: { form_system: 'honkai_battlesuit', name: 'HI3: ร่างแฮชเชอร์', reqTag: 'honkai', cost: { hp: 8, mp: 10 }, dur: 2, cd: 2, mod: { atk: 4, guard: 2 }, desc: 'โจมตี +4, เกราะ +2' }
+};
+
+const FIELDS = [
+  { id: 'neutral', name: 'ลานประลองโล่ง', desc: 'ไม่มีผลพิเศษ' },
+  { id: 'touge', name: 'ทางเขาโทเกะ', desc: 'โจมตี +1 ทุกการโจมตี' },
+  { id: 'black_market', name: 'ตลาดมืดใต้ดิน', desc: 'ได้เงินเพิ่ม +2 เมื่อโจมตีโดน' },
+  { id: 'gate_break', name: 'เขตดันเจี้ยนแตก', desc: 'เวทแรงขึ้น +2' }
+];
+
+const DAY_CYCLES = ['DAY', 'NIGHT', 'DAWN'];
+const DAY_LABEL = {
+  DAY: 'กลางวัน (สมดุล · ฮีล/เกราะชัด)',
+  NIGHT: 'กลางคืน (มืดตีแรงขึ้น +2 · เสี่ยงสูง)',
+  DAWN: 'เช้ามืด (ตั้งหลัก · ฟื้น MP +1 เมื่อเริ่มเทิร์น)'
+};
+
+const PRE_ENCOUNTERS = [
+  { id: 'merchant', title: 'คาราวานพ่อค้าเร่', desc: 'เลือกของติดตัวก่อนรับบาปประจำยก', choices: [
+    { label: 'รับเงิน +12', fn: p => { p.g += 12; } },
+    { label: 'รับ MP +6', fn: p => { p.mp += 6; } },
+    { label: 'ฟื้น HP เต็ม +5 โบนัสโล่', fn: p => { p.hp = Math.min(70, p.hp + 5); p.bonusGuard = (p.bonusGuard || 0) + 1; } }
+  ]},
+  { id: 'altar', title: 'แท่นบูชาเลือด', desc: 'แลกเปลี่ยนเล็กน้อยก่อนลงนรก', choices: [
+    { label: 'เสีย 6 HP → ได้ MP +8', fn: p => { p.hp = Math.max(10, p.hp - 6); p.mp += 8; } },
+    { label: 'จ่ายเงิน 8 → ได้เงินคืนสุ่ม 4–18', fn: p => { p.g = Math.max(0, p.g - 8) + 4 + Math.floor(Math.random() * 15); } },
+    { label: 'ไม่ยุ่ง (ปลอดภัย)', fn: () => {} }
+  ]}
+];
+
+const CARDS = [
+  ['atk','มีดสนิม',6,5,0,{el:'phys'}],
+  ['atk','โซ่ตรวน',9,4,0,{el:'phys'}],
+  ['atk','สามง่าม',12,3,0,{el:'phys'}],
+  ['atk','หมัดรัวห้าครั้ง',3,3,0,{n:5,el:'phys'}],
+  ['atk','ดาบดูดโลหิต',7,3,0,{drain:.5,tag:'blood',el:'dark'}],
+  ['atk','เคียวยมทูต',11,2,0,{el:'dark',tag:'blood'}],
+  ['atk','มีดกรีดวิญญาณ',8,3,0,{el:'dark'}],
+  ['atk','ลูกเหล็ก Gyro',7,2,0,{el:'phys',tag:'jojo'}],
+  ['atk','หอก Gungnir',10,2,2,{el:'light',tag:'honkai'}],
+  ['def','ฝาหม้อทองแดง',5,5,0,{el:'phys'}],
+  ['def','เกราะกระดูก',9,3,0,{el:'phys'}],
+  ['def','ผ้าคลุมศักดิ์สิทธิ์',8,3,0,{el:'light'}],
+  ['def','บานประตูนรก',15,1,0,{el:'phys'}],
+  ['heal','น้ำตาเทวดา',11,3,0,{el:'light'}],
+  ['heal','อาหาร Tonio',9,2,0,{el:'light',tag:'jojo'}],
+  ['mp','ธูปเก่า',8,3,0,{el:'light'}],
+  ['gold','เบี้ยปากผี',12,2,0,{el:'phys'}],
+  ['gold','กองทุน Speedwagon',14,2,0,{el:'phys',tag:'jojo'}],
+  ['sac','สังเวยเลือด',12,2,0,{tag:'blood',el:'dark'}],
+  ['spell','ไฟอเวจี',11,3,7,{el:'fire'}],
+  ['spell','เปลวสาปแช่ง',13,2,0,{hp:7,el:'dark'}],
+  ['spell','อสนีกลางกบาล',16,1,12,{el:'light'}],
+  ['spell','คำสาปอัมพาต',4,1,6,{soul:1,skip:1,el:'dark'}],
+  ['aoe','ระเบิดแสง',8,2,8,{el:'light'}],
+  ['buy','ซื้อของโจร',8,2,0,{el:'phys'}],
+  ['sell','ยัดขายของสาป',8,2,0,{el:'dark'}],
+  ['steal','ล้วงกระเป๋า',0,3,2,{el:'phys'}],
+  ['time','หยุดเวลา',0,1,11,{soul:2,once:1,el:'dark'}],
+  ['ward','อาลัยก่อนตาย',0,2,0,{soul:1,el:'light'}],
+  ['soulheal','ชำระวิญญาณ',2,1,4,{el:'light'}],
+  ['soulsell','ขายวิญญาณ',15,2,0,{el:'dark'}]
+];
+
+const DESC = {
+  atk: v => 'โจมตี ' + v,
+  def: v => 'ป้องกัน ' + v,
+  heal: v => 'ฟื้น HP ' + v,
+  mp: v => 'เพิ่ม MP ' + v,
+  gold: v => 'ได้เงิน ' + v,
+  sac: v => 'เสีย 6 HP → MP +' + v,
+  spell: v => 'เวท ' + v + ' (กันไม่ได้)',
+  aoe: v => 'ตีทุกคน ' + v,
+  buy: v => 'จ่าย ' + v + ' สุ่มเอาการ์ดเป้า',
+  sell: v => 'เป้าจ่าย ' + v + ' และเจ็บ 4',
+  steal: () => 'ขโมยการ์ดสุ่ม 1 ใบ',
+  time: () => 'ได้เล่นอีกเทิร์น',
+  ward: () => 'ตาย HP ครั้งหน้าฟื้น 12',
+  soulheal: v => 'ฟื้นวิญญาณ +' + v,
+  soulsell: v => 'เสีย 2 วิญญาณ → เงิน +' + v
+};
+
+const EL_COLOR = { phys: '#b096ba', dark: '#c084fc', light: '#ffe082', fire: '#ff7043' };
+const EL_NAME = { phys: 'กายภาพ', dark: 'มืด (เฉือน Soul)', light: 'แสง (กัน Soul)', fire: 'ไฟ' };
+const SHOP_ITEMS = [
+  { id: 'hp_pot', name: 'ยาเลือดนรก', cost: 12, desc: 'ฟื้น HP +15', fn: p => heal(p, 15) },
+  { id: 'mp_pot', name: 'ธูปเข้มข้น', cost: 10, desc: 'เพิ่ม MP +8', fn: p => { p.mp += 8; } },
+  { id: 'reroll', name: 'รีโรลมือ 1 ใบ', cost: 8, desc: 'สุ่มเปลี่ยนการ์ดที่เลือก/ใบแรก', fn: p => { if (p.hand.length) { p.hand[0] = rand(DECK); } } },
+  { id: 'soul_drop', name: 'เศษแสงบริสุทธิ์', cost: 28, desc: 'ฟื้น Soul +1 (สูงสุด 10)', fn: p => { p.soul = Math.min(10, p.soul + 1); } }
+];
+
+const BOT_NAMES = ['ไอ้ดำ', 'เจ๊หมวย', 'ลุงชัย', 'น้องฝน', 'พี่ต้น', 'ยายแต๋ว'];
+const DECK = CARDS.flatMap(c => Array(c[3]).fill(c));
+const rand = a => a[Math.random() * a.length | 0];
+const aimed = c => ['atk', 'spell', 'buy', 'sell', 'steal'].includes(c[0]);
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/* =========================================================
+   WEB AUDIO SFX (ไม่ต้องพึ่งไฟล์เสียงภายนอก)
+   ========================================================= */
+let soundOn = true, audioCtx = null;
+function beep(freq = 440, dur = 0.08, type = 'triangle', vol = 0.08) {
+  if (!soundOn) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq; g.gain.value = vol;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+const SFX = {
+  draw: () => beep(520, 0.05, 'sine', 0.05),
+  hit: () => beep(180, 0.12, 'sawtooth', 0.09),
+  block: () => beep(360, 0.08, 'square', 0.06),
+  dark: () => beep(110, 0.22, 'sawtooth', 0.1),
+  form: () => { beep(440, 0.1, 'triangle', 0.08); setTimeout(() => beep(660, 0.15, 'triangle', 0.08), 80); },
+  win: () => { beep(523, 0.1); setTimeout(() => beep(659, 0.1), 100); setTimeout(() => beep(784, 0.2), 200); }
+};
+function toggleSound() {
+  soundOn = !soundOn;
+  $('sound-btn').textContent = soundOn ? '🔊 เสียง: เปิด' : '🔇 เสียง: ปิด';
+}
+
+/* =========================================================
+   GAME STATE
+   ========================================================= */
+let P = null, cur = null, done = null, ask = null, skilled = false;
+let logs = [], lastAction = null, round = 0, stats = {};
+let over = true, mode = 'menu', net = null, hostConn = null;
+let myName = '', code = '', lobby = [], botsN = 3, sel = null;
+let settings = { timeCycle: true, randomField: true, preEncounter: true };
+let world = { time: 'DAY', turnInCycle: 0, field: FIELDS[0] };
+let pendingEnc = null;
+
+const up = p => p.hp > 0 && p.soul > 0;
+const alive = () => P.filter(up);
+const foes = p => alive().filter(x => x !== p);
+const fm = (p, k) => (p.form && p.form.mod[k]) || 0;
+const can = (p, c) => {
+  const x = c[5] || {};
+  return !(p.mp < (c[4] || 0))
+    && !(x.hp && p.hp <= x.hp)
+    && !(x.soul && p.soul <= x.soul)
+    && !(x.once && p.once && p.once[c[1]])
+    && !(c[0] === 'buy' && p.sin === 'pride')
+    && !(c[0] === 'soulsell' && p.soul <= 2);
+};
+function log(t) { logs = [t, ...logs].slice(0, 18); sync(); }
+function heal(p, n) { p.hp = Math.min(70, p.hp + n); }
+function chk(p) {
+  if (p.hp <= 0 && p.soul > 0 && p.rev) {
+    p.rev = 0; p.hp = 12;
+    log('✨ ' + p.n + ' ฟื้นคืนชีพด้วยอาลัยก่อนตาย!');
   }
-  if(d){guard=Math.max(0,d[2]+fm(t,'guard')-(t.sin=='lust'?2:0));lg=(d[5]||{}).el=='light';use(t,d);log(t.n+' ยก'+d[1]+'ขึ้นกัน')}
- }
- let n=Math.max(0,v-guard);
- if(n&&t.sin=='greed'&&t.g>=30)n+=3;
- t.hp-=n;log(t.n+' เสีย '+n+' HP');
- const rf=(t.sin=='pride'?.25:0)+fm(t,'reflect'),dr=(x.drain||0)+fm(a,'drain');if(n&&rf){a.hp-=Math.ceil(n*rf);log('🪞 สะท้อนใส่ '+a.n)}if(n&&dr)heal(a,Math.ceil(n*dr));if(n&&x.el=='dark'&&!lg){const s=Math.floor(n/10);if(s){t.soul-=s;log('👻 '+t.n+' เสียวิญญาณ '+s)}}chk(t);chk(a);
- if(n&&a.sin=='greed'){const m=Math.min(4,t.g);t.g-=m;a.g+=m}
 }
-async function play(p,c,t){
- const[k,name,v,,cost]=c,X=c[5]||{};use(p,c);log(p.n+' ใช้'+name+(t?' ใส่ '+t.n:''));p.mp-=cost||0;p.hp-=X.hp||0;p.soul-=X.soul||0;if(X.once)p.once[name]=1;if(X.tag)p.tags[X.tag]=1;
- if(k=='atk'){let x=v+fm(p,'atk');if(p.sin=='wrath'){x+=Math.max(0,(60-p.hp)/9|0);if(p.hp<30&&Math.random()<.2){t=R(foes(p));log('🔥 เลือดขึ้นหน้า หันไปหา '+t.n)}}for(let i=0;i<(X.n||1)&&up(t);i++)await attack(p,t,x,true,X)}
- if(k=='spell'){await attack(p,t,v+fm(p,'atk'),false,X);if(X.skip&&up(t))t.skip=X.skip}
- if(k=='aoe')for(const f of foes(p))await attack(p,f,v,true,X);
- if(k=='buy'){pay(p,v);t.g+=v;if(t.hand.length){const s=t.hand.splice(Math.random()*t.hand.length|0,1)[0];p.hand.push(s);draw(t)}}
- if(k=='sell'){pay(t,v);p.g+=v;t.hp-=4}
- if(k=='heal')heal(p,v);
- if(k=='mp')p.mp+=v;
- if(k=='gold')p.g+=v;
- if(k=='sac'){p.hp-=6;p.mp+=v}
- if(k=='time')p.extra=1;
- if(k=='ward')p.rev=1;
- if(k=='soulheal')p.soul=Math.min(10,p.soul+v);
- if(k=='soulsell'){p.soul-=2;p.g+=v}
- if(k=='steal'&&t.hand.length){p.hand.push(t.hand.splice(Math.random()*t.hand.length|0,1)[0]);draw(t)}
- chk(p);
+function checkQuest(p, key, inc = 1) {
+  if (!p.sin || p.qDone) return;
+  const s = SINS[p.sin];
+  if (s.qKey !== key) return;
+  p.qVal = (key === 'gold_peak') ? Math.max(p.qVal || 0, p.g) : ((p.qVal || 0) + inc);
+  if (p.qVal >= s.goal) {
+    p.qDone = true;
+    if (p.sin === 'pride') { p.mp += 6; p.g += 10; }
+    if (p.sin === 'greed') { p.mp += 5; draw(p); }
+    if (p.sin === 'lust') { heal(p, 8); }
+    if (p.sin === 'envy') { p.g += 12; }
+    if (p.sin === 'glut') { heal(p, 6); p.mp += 4; }
+    if (p.sin === 'wrath') { p.nextAtkBonus = (p.nextAtkBonus || 0) + 4; }
+    if (p.sin === 'sloth') { p.soul = Math.min(10, p.soul + 1); }
+    log('🏆 ' + p.n + ' ทำเควสต์บาป ' + s.name + ' สำเร็จ! รับรางวัลแล้ว');
+  }
 }
-function skill(p,x){
- skilled=true;
- if(p.sin=='glut'){use(p,x);heal(p,5);p.hunger=0;log('🍖 '+p.n+' เคี้ยว'+x[1])}
- if(p.sin=='envy'&&p.hand.length&&x.hand.length){const i=Math.random()*p.hand.length|0,j=Math.random()*x.hand.length|0;[p.hand[i],x.hand[j]]=[x.hand[j],p.hand[i]];log('🐍 '+p.n+' สลับการ์ดกับ '+x.n)}
+function draw(p) {
+  if (p.sin === 'sloth' && (p.lazy = !p.lazy)) return;
+  if (p.hand.length < 7) p.hand.push(rand(DECK));
 }
-const rest=p=>{heal(p,8);p.mp+=5;log('💤 '+p.n+' นอนพัก')};
-const toss=(p,c)=>{use(p,c);p.mp+=2;log(p.n+' ทิ้งการ์ด ได้ MP 2')};
-const haunt=(p,t)=>{t.hp-=2;log('👻 วิญญาณ'+p.n+'หลอน '+t.n+' เสีย 2 HP')};
+function useCard(p, c) {
+  const idx = p.hand.indexOf(c);
+  if (idx >= 0) p.hand.splice(idx, 1);
+  draw(p);
+}
+function pay(p, n) {
+  const m = Math.min(p.g, n); p.g -= m;
+  if (n > m) {
+    const s = Math.ceil((n - m) / 5);
+    p.soul = Math.max(0, p.soul - s);
+    log('👻 ' + p.n + ' เงินไม่พอ เสียวิญญาณ ' + s);
+    SFX.dark();
+  }
+}
+function getForms(p) {
+  const list = [{ id: 'sin_' + p.sin, ...FORM_DEFS['sin_' + p.sin] }];
+  if (p.tags.blood) list.push({ id: 'blood_release', ...FORM_DEFS.blood_release });
+  if (p.tags.jojo) list.push({ id: 'jojo_kars', ...FORM_DEFS.jojo_kars });
+  if (p.tags.honkai) list.push({ id: 'honkai_herrscher', ...FORM_DEFS.honkai_herrscher });
+  return list;
+}
+function fcost(p, f) {
+  const u = p.fuse[f.id] || 0;
+  return { hp: (f.cost.hp || 0) + 2 * u, mp: f.cost.mp || 0, soul: f.cost.soul || 0 };
+}
+function fok(p, f) {
+  const c = fcost(p, f);
+  return !p.form && !(p.fcd[f.id] > 0) && p.hp > c.hp && p.mp >= c.mp && p.soul > c.soul;
+}
+function useForm(p, f) {
+  const c = fcost(p, f);
+  p.hp -= c.hp; p.mp -= c.mp; p.soul -= c.soul;
+  p.fuse[f.id] = (p.fuse[f.id] || 0) + 1;
+  p.form = { id: f.id, name: f.name, t: f.dur, mod: f.mod };
+  p.fcd[f.id] = f.dur + f.cd;
+  lastAction = { from: p.n, to: p.n, cardName: f.name, detail: f.desc };
+  log('🌀 ' + p.n + ' เปิดร่าง ' + f.name);
+  SFX.form();
+}
 
-async function bot(p){
- await wait();
- if(p.hp<=0)return haunt(p,R(alive()));
- if(p.sin=='envy')skill(p,R(foes(p)));
- {const f=forms(p).find(f=>fok(p,f));if(f&&p.hp>30&&Math.random()<.4)useForm(p,f)}
- if(p.sin=='glut'&&p.hunger>=2&&p.hand.length)skill(p,R(p.hand));
- if(p.sin=='sloth'&&p.hp<22)return rest(p);
- const h=p.hand.filter(c=>c[0]!='def'&&can(p,c)&&!(c[0]=='sac'&&p.hp<20));
- const c=(p.hp<22&&h.find(c=>c[0]=='heal'))||h.filter(c=>c[0]=='atk'||c[0]=='spell').sort((a,b)=>b[2]-a[2])[0]||R(h);
- if(!c){if(p.hand.length)toss(p,R(p.hand));else draw(p);return}
- const f=foes(p);
- await play(p,c,aimed(c)?(Math.random()<.4?f.sort((a,b)=>a.hp-b.hp)[0]:R(f)):null);
+/* =========================================================
+   COMBAT & ACTIONS (กันหลายฮิตทีละฮิต + แยกวิญญาณอาฆาต)
+   ========================================================= */
+async function attack(a, t, v, block, x = {}) {
+  if (!up(t)) return;
+  if (t.sin === 'lust' && Math.random() < 0.25) {
+    const o = foes(a).filter(z => z !== t);
+    if (o.length) {
+      checkQuest(t, 'dodges', 1);
+      t = rand(o);
+      log('💋 เสน่ห์ราคะเบี่ยงเป้าไปโดน ' + t.n);
+    }
+  }
+  let guard = 0, lg = false;
+  if (block) {
+    const di = t.hand.map((c, i) => c[0] === 'def' ? i : -1).filter(i => i >= 0);
+    let d = null;
+    if (di.length) {
+      if (t.kind !== 'bot') {
+        const i = await new Promise(r => {
+          ask = { p: t, text: a.n + ' โจมตีคุณ ' + v + ' (กันทีละฮิต) จะใช้ใบไหนกัน?', defs: di, r };
+          sync();
+        });
+        ask = null;
+        d = t.hand[i] && t.hand[i][0] === 'def' ? t.hand[i] : null;
+      } else {
+        d = di.map(i => t.hand[i]).sort((q, w) => w[2] - q[2])[0];
+      }
+    }
+    if (d) {
+      guard = Math.max(0, d[2] + fm(t, 'guard') + (t.bonusGuard || 0) - (t.sin === 'lust' ? 1 : 0));
+      lg = (d[5] || {}).el === 'light';
+      useCard(t, d);
+      log('🛡️ ' + t.n + ' ยก ' + d[1] + ' กันได้ ' + guard);
+      SFX.block();
+    }
+  }
+  let dmg = v + (world.field.id === 'touge' ? 1 : 0);
+  if (x.el === 'dark' && world.time === 'NIGHT') dmg += 2;
+  let n = Math.max(0, dmg - guard);
+  if (n && t.sin === 'greed' && t.g >= 30) n += 3;
+  t.hp = Math.max(0, t.hp - n);
+  checkQuest(a, 'dmg_dealt', n);
+  log('💥 ' + t.n + ' เสีย ' + n + ' HP');
+  if (n > 0) SFX.hit();
+
+  const rf = (t.sin === 'pride' ? 0.25 : 0) + fm(t, 'reflect');
+  const dr = (x.drain || 0) + fm(a, 'drain');
+  if (n && rf) {
+    const rDmg = Math.ceil(n * rf);
+    a.hp = Math.max(0, a.hp - rDmg);
+    checkQuest(t, 'reflects', 1);
+    log('🪞 สะท้อน ' + rDmg + ' HP ใส่ ' + a.n);
+  }
+  if (n && dr) heal(a, Math.ceil(n * dr));
+  if (n && x.el === 'dark' && !lg) {
+    const s = Math.floor(n / 10);
+    if (s) {
+      t.soul = Math.max(0, t.soul - s);
+      log('👻 ความมืดเฉือนวิญญาณ ' + t.n + ' -' + s);
+      SFX.dark();
+    }
+  }
+  if (n && a.sin === 'greed') {
+    const gain = Math.min(4, t.g) + (world.field.id === 'black_market' ? 2 : 0);
+    t.g = Math.max(0, t.g - Math.min(4, t.g));
+    a.g += gain;
+    checkQuest(a, 'gold_peak');
+  }
+  chk(t); chk(a);
 }
-const FS={pride:{guard:5,reflect:.5},greed:{atk:3,drain:.3},lust:{guard:3,drain:.4},envy:{atk:2,reflect:.25},glut:{drain:.5,regen:3},wrath:{atk:6,guard:-3},sloth:{regen:5,guard:4}};
-const forms=p=>[{id:'sin',name:'ตื่นบาป '+S[p.sin][0],cost:{hp:10,mp:8},dur:2,cd:2,mod:FS[p.sin]},...(p.tags.blood?[{id:'blood',name:'ปลดผนึกเลือด',cost:{hp:12,mp:8,soul:1},dur:2,cd:3,mod:{atk:5,drain:.5,guard:-99}}]:[])];
-const fcost=(p,f)=>({hp:(f.cost.hp||0)+3*(p.fuse[f.id]||0),mp:f.cost.mp||0,soul:f.cost.soul||0});
-const fok=(p,f)=>{const c=fcost(p,f);return!p.form&&!(p.fcd[f.id]>0)&&p.hp>c.hp&&p.mp>=c.mp&&p.soul>c.soul};
-function useForm(p,f){const c=fcost(p,f);p.hp-=c.hp;p.mp-=c.mp;p.soul-=c.soul;p.fuse[f.id]=(p.fuse[f.id]||0)+1;p.form={id:f.id,name:f.name,t:f.dur,mod:f.mod};p.fcd[f.id]=f.dur+f.cd;log('🌀 '+p.n+' เปิด '+f.name)}
-/* ---- โฮสต์: รับคำสั่งจากผู้เล่น (ในเครื่องหรือผ่านเน็ต) ---- */
-async function fin(f){const r=done;done=null;await f();sync();r()}
-function handle(p,a){
- const c=p.hand[a.i],t=P[a.t];
- if(ask&&ask.p===p&&a.k=='def')return ask.r(c&&c[0]=='def'?a.i:null);
- if(!done||cur!==p)return;
- if(p.hp<=0)return a.k=='haunt'&&t&&up(t)&&fin(()=>haunt(p,t));
- if(a.k=='play'&&c&&c[0]!='def'&&can(p,c)&&(!aimed(c)||t&&up(t)&&t!==p))fin(()=>play(p,c,aimed(c)?t:null));
- if(a.k=='form'){const f=forms(p).find(x=>x.id==a.id);if(f&&fok(p,f))useForm(p,f)}
- if(a.k=='toss'&&c)fin(()=>toss(p,c));
- if(a.k=='rest'&&p.sin=='sloth')fin(()=>rest(p));
- if(a.k=='skip'&&!p.hand.length)fin(()=>draw(p));
- if(a.k=='eat'&&c&&p.sin=='glut'&&!skilled){skill(p,c);sync()}
- if(a.k=='swap'&&t&&up(t)&&t!==p&&p.sin=='envy'&&!skilled){skill(p,t);sync()}
-}
-const mk=p=>({pl:P.map(x=>({n:x.n,sin:x.sin,hp:x.hp,mp:x.mp,g:x.g,soul:x.soul,once:x.once,f:x.form?x.form.name:'',w:wins[x.n]||0})),hand:p.hand,forms:up(p)?forms(p).map(f=>({id:f.id,name:f.name,ok:fok(p,f),c:fcost(p,f)})):[],me:P.indexOf(p),cur:P.indexOf(cur),wait:!!done&&cur===p,ask:ask&&ask.p===p?{text:ask.text,defs:ask.defs}:null,over,skilled,logs,host:p.kind=='host'});
-function sync(){if(!P)return;render(mk(P[0]));P.forEach(p=>{if(p.kind=='remote')try{p.conn.send({t:'v',v:mk(p)})}catch(e){}})}
-const send=a=>hostConn?hostConn.send({t:'a',a}):handle(P[0],a);
-async function start(){
- const seats=P?P.map(p=>({n:p.n,kind:p.kind,conn:p.conn})):[...lobby.map(l=>({n:l.n,kind:l.conn?'remote':'host',conn:l.conn})),...BN.slice(0,botsN).map(n=>({n,kind:'bot'}))];
- const sins=Object.keys(S).sort(()=>Math.random()-.5);
- P=seats.map((s,i)=>({...s,sin:sins[i%7],hp:60,mp:10,g:20,soul:10,once:{},tags:{},form:null,fcd:{},fuse:{},skip:0,extra:0,rev:0,hunger:0,lazy:false,hand:Array.from({length:7},()=>R(deck))}));
- mode='game';round++;logs=[];over=false;log('ยกที่ '+round+' เริ่มแล้ว');
- for(let i=0,lap=1;alive().length>1;){
-  const p=P[i];cur=p;skilled=false;chk(p);sync();
-  if(up(p)&&p.sin=='glut'&&++p.hunger>3){p.hp-=5;log('🍖 '+p.n+' หิวจนเสีย 5 HP')}
-  if(up(p)&&fm(p,'regen'))heal(p,fm(p,'regen'));
+
+async function play(p, c, t) {
+  const [k, name, v, , cost] = c, X = c[5] || {};
+  useCard(p, c);
+  p.mp -= cost || 0; p.hp = Math.max(0, p.hp - (X.hp || 0)); p.soul = Math.max(0, p.soul - (X.soul || 0));
+  if (X.once) p.once[name] = 1;
+  if (X.tag) p.tags[X.tag] = 1;
+  lastAction = { from: p.n, to: t ? t.n : 'ตัวเอง/ทั้งโต๊ะ', cardName: name, detail: DESC[k](v) };
+  log(p.n + ' ใช้ ' + name + (t ? ' ใส่ ' + t.n : ''));
+  SFX.draw();
+
+  if (k === 'atk') {
+    let x = v + fm(p, 'atk') + (p.nextAtkBonus || 0);
+    p.nextAtkBonus = 0;
+    if (p.sin === 'wrath') {
+      x += Math.max(0, ((60 - p.hp) / 10) | 0);
+      if (p.hp < 30 && Math.random() < 0.2 && foes(p).length) {
+        t = rand(foes(p));
+        log('🔥 โทสะคลั่ง! หันไปตี ' + t.n);
+      }
+    }
+    for (let i = 0; i < (X.n || 1) && up(t); i++) await attack(p, t, x, true, X);
+  }
+  if (k === 'spell') {
+    const sv = v + fm(p, 'atk') + (world.field.id === 'gate_break' ? 2 : 0);
+    await attack(p, t, sv, false, X);
+    if (X.skip && up(t)) t.skip = X.skip;
+  }
+  if (k === 'aoe') for (const f of foes(p)) await attack(p, f, v, true, X);
+  if (k === 'buy') {
+    pay(p, v); t.g += v;
+    if (t.hand.length) { p.hand.push(t.hand.splice(Math.random() * t.hand.length | 0, 1)[0]); draw(t); }
+    checkQuest(t, 'gold_peak');
+  }
+  if (k === 'sell') { pay(t, v); p.g += v; t.hp = Math.max(0, t.hp - 4); checkQuest(p, 'gold_peak'); }
+  if (k === 'heal') heal(p, v);
+  if (k === 'mp') p.mp += v;
+  if (k === 'gold') { p.g += v; checkQuest(p, 'gold_peak'); }
+  if (k === 'sac') { p.hp = Math.max(0, p.hp - 6); p.mp += v; }
+  if (k === 'time') p.extra = 1;
+  if (k === 'ward') p.rev = 1;
+  if (k === 'soulheal') p.soul = Math.min(10, p.soul + v);
+  if (k === 'soulsell') { p.soul = Math.max(0, p.soul - 2); p.g += v; checkQuest(p, 'gold_peak'); }
+  if (k === 'steal' && t.hand.length) {
+    p.hand.push(t.hand.splice(Math.random() * t.hand.length | 0, 1)[0]);
+    draw(t);
+    checkQuest(p, 'swaps', 1);
+  }
   chk(p);
-  if(alive().length<2)break;
-  if(p.skip>0){p.skip--;log('⛓ '+p.n+' ขยับไม่ได้')}
-  else if(p.soul>0){if(p.kind!='bot'){await new Promise(r=>{done=r;sync()});done=null}else await bot(p)}
-  if(p.form&&--p.form.t<=0){log('🌀 '+p.n+' กลับร่างเดิม');p.form=null}
-  for(const k in p.fcd)if(p.fcd[k]>0)p.fcd[k]--;
-  if(p.extra&&up(p)){p.extra=0;log('⏳ '+p.n+' เล่นอีกเทิร์น');continue}
-  i=(i+1)%P.length;
-  if(!i&&++lap>15){alive().forEach(x=>x.hp-=3);log('🌋 นรกร้อนขึ้น ทุกคนเสีย 3 HP')}
- }
- const w=alive()[0];if(w)wins[w.n]=(wins[w.n]||0)+1;over=true;cur=null;
- log(w?'🏆 '+w.n+' รอดคนสุดท้าย แต่นรกไม่ปล่อยใคร':'ตายหมดทุกคน นรกเริ่มนับใหม่');
 }
-/* ---- เครือข่าย ---- */
-const uniq=n=>{let m=n;for(let i=2;lobby.some(l=>l.n==m)||BN.includes(m);i++)m=n+i;return m};
-const lobbySync=()=>{lobby.forEach(l=>l.conn&&l.conn.send({t:'l',names:lobby.map(x=>x.n)}));screen()};
-function drop(c){
- lobby=lobby.filter(l=>l.conn!==c);
- const p=P&&P.find(x=>x.conn===c);
- if(p){p.kind='bot';ask&&ask.p===p&&ask.r(null);cur===p&&done&&done()}else if(!P)lobbySync();
+
+function skill(p, x) {
+  skilled = true;
+  if (p.sin === 'glut') {
+    useCard(p, x); heal(p, 6); p.hunger = 0; checkQuest(p, 'eats', 1);
+    log('🍖 ' + p.n + ' กิน ' + x[1] + ' ฟื้น HP +6');
+  }
+  if (p.sin === 'envy' && p.hand.length && x.hand.length) {
+    const i = Math.random() * p.hand.length | 0, j = Math.random() * x.hand.length | 0;
+    [p.hand[i], x.hand[j]] = [x.hand[j], p.hand[i]];
+    checkQuest(p, 'swaps', 1);
+    log('🐍 ' + p.n + ' สลับการ์ดกับ ' + x.n);
+  }
 }
-function hostRoom(){
- code=Array.from({length:4},()=>'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.random()*23|0]).join('');
- lobby=[{n:myName}];net=new Peer('hlr-'+code);
- net.on('open',()=>{mode='lobby';screen()});
- net.on('error',e=>err('สร้างห้องไม่ได้: '+e.type));
- net.on('connection',c=>{
-  c.on('data',d=>{
-   if(d.t=='hi'){if(P||lobby.length>=7)return c.send({t:'full'});lobby.push({n:uniq(String(d.n).slice(0,10)),conn:c});lobbySync()}
-   if(d.t=='a'&&P){const p=P.find(x=>x.conn===c);p&&handle(p,d.a)}});
-  c.on('close',()=>drop(c));
- });
+const rest = p => { heal(p, 8); p.mp += 6; checkQuest(p, 'rests', 1); log('💤 ' + p.n + ' นอนพัก (HP +8, MP +6)'); };
+const toss = (p, c) => { useCard(p, c); p.mp += 2; log(p.n + ' ทิ้ง ' + c[1] + ' (MP +2)'); };
+/* วิญญาณอาฆาต: ห้ามตีปกติ ทำได้แค่หลอนลด MP/กวนเล็กน้อย จำกัด 1 ครั้งต่อเทิร์น */
+const haunt = (p, t) => {
+  const m = Math.min(2, t.mp); t.mp -= m;
+  lastAction = { from: '👻 ' + p.n, to: t.n, cardName: 'วิญญาณอาฆาตหลอน', detail: 'ดูด MP -' + m + ' (ไม่ลด HP)' };
+  log('👻 วิญญาณ ' + p.n + ' หลอน ' + t.n + ' (MP -' + m + ')');
+};
+
+async function botTurn(p) {
+  await wait(700);
+  if (p.hp <= 0 && p.soul > 0) return haunt(p, rand(alive()));
+  if (p.sin === 'envy' && foes(p).length && Math.random() < 0.4) skill(p, rand(foes(p)));
+  const ff = getForms(p).find(f => fok(p, f));
+  if (ff && p.hp > 32 && Math.random() < 0.35) useForm(p, ff);
+  if (p.sin === 'glut' && p.hunger >= 2 && p.hand.length) skill(p, rand(p.hand));
+  if (p.sin === 'sloth' && p.hp < 24) return rest(p);
+  const playable = p.hand.filter(c => c[0] !== 'def' && can(p, c) && !(c[0] === 'sac' && p.hp < 20));
+  const c = (p.hp < 22 && playable.find(z => z[0] === 'heal'))
+    || playable.filter(z => z[0] === 'atk' || z[0] === 'spell').sort((a, b) => b[2] - a[2])[0]
+    || rand(playable);
+  if (!c) { if (p.hand.length) toss(p, rand(p.hand)); else draw(p); return; }
+  const fs = foes(p);
+  await play(p, c, aimed(c) ? rand(fs) : null);
 }
-function join(){
- net=new Peer();
- net.on('open',()=>{hostConn=net.connect('hlr-'+code,{reliable:true});
-  hostConn.on('open',()=>hostConn.send({t:'hi',n:myName}));
-  hostConn.on('data',d=>{
-   if(d.t=='l'){mode='lobby';lobby=d.names.map(n=>({n}));screen()}
-   if(d.t=='v'){mode='game';render(d.v)}
-   if(d.t=='full')err('ห้องเต็มหรือเริ่มเล่นไปแล้ว')});
-  hostConn.on('close',()=>{mode='menu';hostConn=null;screen();err('หลุดจากห้อง')})});
- net.on('error',e=>err('เข้าห้องไม่ได้: '+e.type));
+
+/* =========================================================
+   HOST / NETWORK ENGINE
+   ========================================================= */
+async function fin(fn) { const r = done; done = null; await fn(); sync(); r(); }
+function handle(p, a) {
+  const c = p.hand[a.i], t = P[a.t];
+  if (pendingEnc && pendingEnc.p === p && a.k === 'enc') {
+    const ch = pendingEnc.enc.choices[a.ci];
+    if (ch) { ch.fn(p); log('📜 ' + p.n + ' เลือก: ' + ch.label); }
+    const res = pendingEnc.r; pendingEnc = null; res(); return;
+  }
+  if (ask && ask.p === p && a.k === 'def') return ask.r(c && c[0] === 'def' ? a.i : null);
+  if (!done || cur !== p) return;
+  if (p.hp <= 0 && p.soul > 0) return a.k === 'haunt' && t && up(t) && fin(() => haunt(p, t));
+  if (a.k === 'play' && c && c[0] !== 'def' && can(p, c) && (!aimed(c) || (t && up(t) && t !== p))) fin(() => play(p, c, aimed(c) ? t : null));
+  if (a.k === 'form') { const f = getForms(p).find(x => x.id === a.id); if (f && fok(p, f)) { useForm(p, f); sync(); } }
+  if (a.k === 'shop') {
+    const it = SHOP_ITEMS.find(x => x.id === a.id);
+    if (it && p.g >= it.cost) { p.g -= it.cost; it.fn(p); log('🛒 ' + p.n + ' ซื้อ ' + it.name); sync(); }
+  }
+  if (a.k === 'toss' && c) fin(() => toss(p, c));
+  if (a.k === 'rest' && p.sin === 'sloth') fin(() => rest(p));
+  if (a.k === 'skip' && !p.hand.length) fin(() => draw(p));
+  if (a.k === 'eat' && c && p.sin === 'glut' && !skilled) { skill(p, c); sync(); }
+  if (a.k === 'swap' && t && up(t) && t !== p && p.sin === 'envy' && !skilled) { skill(p, t); sync(); }
 }
-/* ---- หน้าจอ ---- */
-function btn(box,html,fn,cls,off){const b=document.createElement('button');b.innerHTML=html;b.onclick=fn;b.className=cls||'';b.disabled=!!off;box.append(b);return b}
-const ct=c=>{const x=c[5]||{};return[c[4]&&'MP '+c[4],x.hp&&'HP '+x.hp,x.soul&&'วิญญาณ '+x.soul,x.n&&x.n+' ฮิต',x.drain&&'ดูดเลือด',x.el=='dark'&&'มืด ตีวิญญาณ',x.el=='light'&&'แสง',x.skip&&'ข้าม '+x.skip+' เทิร์น',x.once&&'1 ครั้ง/เกม'].filter(Boolean).join(' ')};
-const card=c=>'<b>'+c[1]+'</b><small>'+D[c[0]](c[2])+'</small><small>'+ct(c)+'</small>';
-function screen(){
- const A=$('app');
- if(mode=='menu'){
-  A.innerHTML='<p>ตกนรกแล้วต้องสู้กันจนเหลือคนเดียว แล้วก็วนมาสู้ใหม่</p><p>ชื่อ <input id="nm" maxlength="10" value="'+myName+'"></p><p id="err"></p>';
-  const nm=()=>myName=$('nm').value.trim()||'ผู้เล่น';
-  btn(A,'เล่นกับบอทคนเดียว',()=>{nm();lobby=[{n:myName}];code='';mode='lobby';screen()});btn(A,'สร้างห้อง',()=>{nm();hostRoom()});
-  A.insertAdjacentHTML('beforeend','<p>รหัสห้อง <input id="cd" maxlength="4"></p>');
-  btn(A,'เข้าห้อง',()=>{nm();code=$('cd').value.trim().toUpperCase();join()});return}
- A.innerHTML=(code?'<p>รหัสห้อง <b style="font-size:24px">'+code+'</b> ส่งให้เพื่อนใส่</p>':'')+'<p>ในห้อง: '+lobby.map(l=>l.n).join(', ')+'</p><p id="err"></p>';
- if(hostConn)return A.insertAdjacentHTML('beforeend','<p>รอเจ้าห้องเริ่มเกม</p>');
- A.insertAdjacentHTML('beforeend','<p>บอท <select id="bn">'+[0,1,2,3,4,5,6].map(n=>'<option'+(n==botsN?' selected':'')+'>'+n+'</option>').join('')+'</select></p>');
- $('bn').onchange=e=>botsN=+e.target.value;
- btn(A,'เริ่มลงนรก',()=>lobby.length+botsN<2?err('ต้องมีอย่างน้อย 2 คน'):lobby.length+botsN>8?err('รวมกันได้ไม่เกิน 8 คน'):start());
+
+function makeView(p) {
+  return {
+    code, world, lastAction, over, skilled, logs, round,
+    pl: P.map(x => ({
+      n: x.n, sin: x.sin, hp: x.hp, mp: x.mp, g: x.g, soul: x.soul,
+      f: x.form ? x.form.name : '', qVal: x.qVal || 0, qDone: !!x.qDone,
+      w: (stats[x.n] && stats[x.n].wins) || 0,
+      pts: (stats[x.n] && stats[x.n].pts) || 0
+    })),
+    hand: p.hand,
+    forms: up(p) ? getForms(p).map(f => ({ id: f.id, name: f.name, desc: f.desc, ok: fok(p, f), c: fcost(p, f), cd: p.fcd[f.id] || 0 })) : [],
+    me: P.indexOf(p), cur: P.indexOf(cur),
+    wait: !!done && cur === p,
+    ask: ask && ask.p === p ? { text: ask.text, defs: ask.defs } : null,
+    enc: pendingEnc && pendingEnc.p === p ? { title: pendingEnc.enc.title, desc: pendingEnc.enc.desc, choices: pendingEnc.enc.choices.map(c => c.label) } : null,
+    host: p.kind === 'host'
+  };
 }
-function render(v){
- const A=$('app'),h=v.hand,s=v.pl[v.me],turn=v.wait&&!v.ask,ghost=turn&&s.hp<=0;
- if(!turn)sel=null;const c=turn&&h[sel],go=a=>{sel=null;send(a)};
- A.innerHTML='<div class="g" id="ps"></div><div id="log">'+v.logs.join('<br>')+'</div><p id="msg"></p><div class="g" id="h"></div><div class="g" id="x"></div>';
- const x=$('x'),m=$('msg');
- v.pl.forEach((p,i)=>{const sn=S[p.sin],aim=turn&&i!=v.me&&up(p)&&(ghost||(c&&aimed(c)&&can(s,c)));
-  btn($('ps'),'<b>'+(up(p)?'':p.soul>0?'👻 ':'💀 ')+p.n+'</b> '+sn[0]+'<small>HP '+Math.max(0,p.hp)+' MP '+p.mp+' เงิน '+p.g+' วิญญาณ '+Math.max(0,p.soul)+'</small>'+(p.f?'<small>🌀 '+p.f+'</small>':'')+'<small>ชนะ '+p.w+' ยก</small>',()=>go(ghost?{k:'haunt',t:i}:{k:'play',i:sel,t:i}),'p'+(aim||i==v.cur?' on':''),!aim).style.setProperty('--c',sn[1])});
- if(v.ask){m.textContent=v.ask.text;v.ask.defs.forEach(i=>btn($('h'),card(h[i]),()=>go({k:'def',i})));btn(x,'ไม่กัน',()=>go({k:'def',i:null}));return}
- if(v.over){if(v.host)btn(x,'สู้ยกต่อไป',start);else x.textContent='รอเจ้าห้องเริ่มยกต่อไป';return}
- m.innerHTML='<b>บาปของคุณ '+S[s.sin][0]+'</b>: '+S[s.sin][2]+'<br>'+(ghost?'คุณเป็นวิญญาณแล้ว แตะคนเป็นเพื่อหลอน':turn?(c?(aimed(c)?'แตะเป้าหมายด้านบน':'กดใช้ด้านล่าง'):'ตาคุณ เลือกการ์ด'):'รอคนอื่น');
- if(ghost)return;
- h.forEach((k,i)=>btn($('h'),card(k),()=>{sel=i;render(v)},i===sel?'on':'',!turn));
- if(c){if(c[0]!='def'&&!aimed(c)&&can(s,c))btn(x,'ใช้'+c[1],()=>go({k:'play',i:sel}));
-  btn(x,'ทิ้งใบนี้ (จบตา)',()=>go({k:'toss',i:sel}));
-  if(s.sin=='glut'&&!v.skilled)btn(x,'กินใบนี้',()=>go({k:'eat',i:sel}))}
- if(turn&&s.sin=='envy'&&!v.skilled)v.pl.forEach((p,i)=>i!=v.me&&up(p)&&btn(x,'สลับกับ '+p.n,()=>go({k:'swap',t:i})));
- if(turn&&s.sin=='sloth')btn(x,'นอนพัก (จบตา)',()=>go({k:'rest'}));
- if(turn)v.forms.forEach(f=>btn(x,'🌀 '+f.name+' (HP '+f.c.hp+' MP '+f.c.mp+(f.c.soul?' วิญญาณ '+f.c.soul:'')+')',()=>go({k:'form',id:f.id}),'',!f.ok));
- if(turn&&!h.length)btn(x,'ข้ามตา',()=>go({k:'skip'}));
+function sync() {
+  if (!P) return;
+  render(makeView(P[0]));
+  P.forEach(p => { if (p.kind === 'remote') try { p.conn.send({ t: 'v', v: makeView(p) }); } catch (e) {} });
 }
-screen();
-</script></body></html>
+const send = a => hostConn ? hostConn.send({ t: 'a', a }) : handle(P[0], a);
+
+async function startGame() {
+  const seats = P
+    ? P.map(p => ({ n: p.n, kind: p.kind, conn: p.conn }))
+    : [...lobby.map(l => ({ n: l.n, kind: l.conn ? 'remote' : 'host', conn: l.conn })), ...BOT_NAMES.slice(0, botsN).map(n => ({ n, kind: 'bot' }))];
+  const sins = Object.keys(SINS).sort(() => Math.random() - 0.5);
+  P = seats.map((s, i) => ({
+    ...s, sin: sins[i % 7], hp: 60, mp: 10, g: 20, soul: 10,
+    once: {}, tags: {}, form: null, fcd: {}, fuse: {},
+    skip: 0, extra: 0, rev: 0, hunger: 0, lazy: false, qVal: 0, qDone: false,
+    hand: Array.from({ length: 7 }, () => rand(DECK))
+  }));
+  world.field = settings.randomField ? rand(FIELDS) : FIELDS[0];
+  world.time = 'DAY'; world.turnInCycle = 0;
+  mode = 'game'; round++; logs = []; lastAction = null; over = false;
+  $('shop-btn').style.display = 'inline-block';
+  $('leave-btn').style.display = 'inline-block';
+  log('🔥 ยกที่ ' + round + ' เริ่มแล้ว | สนาม: ' + world.field.name);
+
+  if (settings.preEncounter) {
+    for (const p of P) {
+      const enc = rand(PRE_ENCOUNTERS);
+      if (p.kind === 'bot') { rand(enc.choices).fn(p); }
+      else {
+        await new Promise(r => { pendingEnc = { p, enc, r }; sync(); });
+      }
+    }
+  }
+
+  for (let i = 0, lap = 1; alive().length > 1;) {
+    const p = P[i]; cur = p; skilled = false; chk(p);
+    if (settings.timeCycle) {
+      world.turnInCycle++;
+      if (world.turnInCycle % (P.length * 2) === 0) {
+        world.time = DAY_CYCLES[(DAY_CYCLES.indexOf(world.time) + 1) % 3];
+        log('🕰️ เปลี่ยนช่วงเวลาเป็น: ' + DAY_LABEL[world.time]);
+      }
+    }
+    if (world.time === 'DAWN' && up(p)) p.mp += 1;
+    if (up(p) && p.sin === 'glut' && ++p.hunger > 3) { p.hp = Math.max(0, p.hp - 5); log('🍖 ' + p.n + ' หิวจนเสีย 5 HP'); }
+    if (up(p) && fm(p, 'regen')) heal(p, fm(p, 'regen'));
+    chk(p); sync();
+    if (alive().length < 2) break;
+    if (p.skip > 0) { p.skip--; log('⛓️ ' + p.n + ' ติดอัมพาต ข้ามเทิร์น'); }
+    else if (p.soul > 0) {
+      if (p.kind !== 'bot') { await new Promise(r => { done = r; sync(); }); done = null; }
+      else await botTurn(p);
+    }
+    if (p.form && --p.form.t <= 0) { log('🌀 ' + p.n + ' กลับร่างเดิม'); p.form = null; }
+    for (const k in p.fcd) if (p.fcd[k] > 0) p.fcd[k]--;
+    if (p.extra && up(p)) { p.extra = 0; log('⏳ ' + p.n + ' ได้เล่นอีกเทิร์น!'); continue; }
+    i = (i + 1) % P.length;
+    if (!i && ++lap > 18) { alive().forEach(x => x.hp = Math.max(0, x.hp - 3)); log('🌋 นรกร้อนขึ้น ทุกคนเสีย 3 HP'); }
+  }
+  const w = alive()[0];
+  P.forEach(x => {
+    stats[x.n] = stats[x.n] || { wins: 0, pts: 0 };
+    if (x === w) { stats[x.n].wins++; stats[x.n].pts += 3; }
+    else if (x.soul > 0) stats[x.n].pts += 1;
+  });
+  over = true; cur = null;
+  log(w ? '🏆 ' + w.n + ' รอดคนสุดท้าย!' : 'ตายหมดทุกคน');
+  SFX.win(); sync();
+}
+
+/* =========================================================
+   PEERJS LOBBY
+   ========================================================= */
+const setErr = t => { const e = $('err'); if (e) e.textContent = t; };
+const uniq = n => { let m = n; for (let i = 2; lobby.some(l => l.n === m) || BOT_NAMES.includes(m); i++) m = n + i; return m; };
+const lobbySync = () => { lobby.forEach(l => l.conn && l.conn.send({ t: 'l', names: lobby.map(x => x.n), code })); renderMenu(); };
+function hostRoom() {
+  code = Array.from({ length: 4 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.random() * 23 | 0]).join('');
+  lobby = [{ n: myName }];
+  net = new Peer('hlr-' + code);
+  net.on('open', () => { mode = 'lobby'; renderMenu(); });
+  net.on('error', e => setErr('สร้างห้องไม่ได้: ' + e.type + ' (ลองเล่นกับบอทหรือรีเฟรช)'));
+  net.on('connection', c => {
+    c.on('data', d => {
+      if (d.t === 'hi') { if (P || lobby.length >= 7) return c.send({ t: 'full' }); lobby.push({ n: uniq(String(d.n).slice(0, 10)), conn: c }); lobbySync(); }
+      if (d.t === 'a' && P) { const p = P.find(x => x.conn === c); p && handle(p, d.a); }
+    });
+    c.on('close', () => {
+      lobby = lobby.filter(l => l.conn !== c);
+      const p = P && P.find(x => x.conn === c);
+      if (p) { p.kind = 'bot'; ask && ask.p === p && ask.r(null); cur === p && done && done(); }
+      else if (!P) lobbySync();
+    });
+  });
+}
+function joinRoom() {
+  net = new Peer();
+  net.on('open', () => {
+    hostConn = net.connect('hlr-' + code, { reliable: true });
+    hostConn.on('open', () => hostConn.send({ t: 'hi', n: myName }));
+    hostConn.on('data', d => {
+      if (d.t === 'l') { mode = 'lobby'; code = d.code || code; lobby = d.names.map(n => ({ n })); renderMenu(); }
+      if (d.t === 'v') { mode = 'game'; render(d.v); }
+      if (d.t === 'full') setErr('ห้องเต็มหรือเริ่มเกมไปแล้ว');
+    });
+    hostConn.on('close', () => { mode = 'menu'; hostConn = null; renderMenu(); setErr('หลุดการเชื่อมต่อจากห้อง'); });
+  });
+  net.on('error', e => setErr('เข้าห้องไม่ได้: ' + e.type));
+}
+function leaveGame() {
+  if (confirm('ออกจากเกมปัจจุบันกลับเมนูหลักไหม?')) location.reload();
+}
+
+/* =========================================================
+   UI RENDERING
+   ========================================================= */
+function cardHtml(c) {
+  const X = c[5] || {};
+  const meta = [
+    c[4] && 'MP ' + c[4], X.hp && 'HP ' + X.hp, X.soul && 'Soul ' + X.soul,
+    X.n && X.n + ' ฮิต', X.drain && 'ดูดเลือด', X.el === 'dark' && 'มืด',
+    X.el === 'light' && 'แสง', X.skip && 'ข้าม ' + X.skip + ' เทิร์น', X.once && '1/เกม'
+  ].filter(Boolean).join(' · ');
+  return `<div class="c-title">${c[1]}</div><div class="c-desc">${DESC[c[0]](c[2])}</div><div class="c-cost">${meta || 'ไม่มีต้นทุน'}</div>`;
+}
+function renderMenu() {
+  $('room-badge').classList.toggle('hidden', !code);
+  if (code) $('room-badge').textContent = 'ห้อง: ' + code;
+  $('shop-btn').style.display = 'none';
+  $('leave-btn').style.display = 'none';
+  const A = $('app');
+  if (mode === 'menu') {
+    A.innerHTML = `<div class="panel-box">
+      <h2 style="color:var(--hot);margin-bottom:6px">ตกนรกแล้วสู้กันจนเหลือคนเดียว</h2>
+      <p style="color:var(--muted);margin:0 0 12px">เวอร์ชันอัปเกรด: เวทีกลางโต๊ะ · Bible · ร้านค้า · Encounter · เควสต์บาป</p>
+      <div class="row"><input id="nm" maxlength="10" placeholder="ชื่อของคุณ" value="${myName || ''}"></div>
+      <div class="row">
+        <button class="btn-hot" id="b-bot">เล่นกับบอท</button>
+        <button id="b-host">สร้างห้องออนไลน์</button>
+      </div>
+      <div class="row">
+        <input id="cd" maxlength="4" placeholder="รหัส 4 ตัว" style="width:7em;text-transform:uppercase">
+        <button id="b-join">เข้าห้อง</button>
+      </div>
+      <div id="err" class="err"></div>
+    </div>`;
+    const getNm = () => myName = $('nm').value.trim() || 'ผู้เล่น';
+    $('b-bot').onclick = () => { getNm(); lobby = [{ n: myName }]; code = ''; mode = 'lobby'; renderMenu(); };
+    $('b-host').onclick = () => { getNm(); hostRoom(); };
+    $('b-join').onclick = () => { getNm(); code = $('cd').value.trim().toUpperCase(); if (code.length === 4) joinRoom(); else setErr('ใส่รหัสห้อง 4 ตัวอักษร'); };
+    return;
+  }
+  A.innerHTML = `<div class="panel-box">
+    <h2>ล็อบบี้ห้อง ${code || '(เล่นกับบอท)'}</h2>
+    <p>ผู้เล่นในห้อง: <b>${lobby.map(l => l.n).join(', ')}</b></p>
+    ${hostConn ? '<p>รอเจ้าห้องเริ่มเกม...</p>' : `
+      <div class="row">จำนวนบอท:
+        <select id="bn">${[0,1,2,3,4,5,6].map(n => `<option value="${n}" ${n === botsN ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      </div>
+      <div class="row"><button class="btn-hot" id="b-start">เริ่มลงนรก</button></div>
+    `}
+    <div id="err" class="err"></div>
+  </div>`;
+  if (!hostConn) {
+    $('bn').onchange = e => botsN = +e.target.value;
+    $('b-start').onclick = () => {
+      if (lobby.length + botsN < 2) return setErr('ต้องมีอย่างน้อย 2 คน');
+      if (lobby.length + botsN > 8) return setErr('รวมกันได้ไม่เกิน 8 คน');
+      startGame();
+    };
+  }
+}
+
+function render(v) {
+  $('room-badge').classList.toggle('hidden', !v.code);
+  if (v.code) $('room-badge').textContent = 'ห้อง: ' + v.code;
+  const s = v.pl[v.me], turn = v.wait && !v.ask && !v.enc, ghost = turn && s.hp <= 0 && s.soul > 0;
+  if (!turn) sel = null;
+  const c = turn && v.hand[sel];
+  const go = a => { sel = null; send(a); };
+
+  const A = $('app');
+  const timeTxt = { DAY: '☀️ กลางวัน', NIGHT: '🌙 กลางคืน', DAWN: '🌅 เช้ามืด' }[v.world.time];
+  A.innerHTML = `
+    <div class="world-strip">
+      <span class="badge">ยกที่ ${v.round}</span>
+      <span class="badge time-${v.world.time}">${timeTxt}</span>
+      <span class="badge">🗺️ ${v.world.field.name}: ${v.world.field.desc}</span>
+    </div>
+    <div class="players-grid" id="ps"></div>
+    <div class="stage">
+      <div class="stage-main">
+        ${v.lastAction ? `
+          <div class="stage-flow">
+            <span>${v.lastAction.from}</span>
+            <span class="stage-arrow">➜</span>
+            <span>${v.lastAction.to}</span>
+          </div>
+          <div class="stage-card-box"><b>${v.lastAction.cardName}</b><div style="font-size:12px;color:var(--muted)">${v.lastAction.detail}</div></div>
+        ` : `<div style="color:var(--muted)">เวทีกลางโต๊ะ — รอการเคลื่อนไหวแรก</div>`}
+      </div>
+      <div class="stage-log">${v.logs.map(l => `<div class="log-item">${l}</div>`).join('')}</div>
+    </div>
+    <div class="sin-banner" id="sin-info"></div>
+    <div class="hand-grid" id="hand"></div>
+    <div class="action-dock"><div class="action-inner" id="dock"></div></div>
+  `;
+
+  // Players
+  const ps = $('ps');
+  v.pl.forEach((p, i) => {
+    const sn = SINS[p.sin];
+    const isAlive = p.hp > 0 && p.soul > 0;
+    const isGhost = p.hp <= 0 && p.soul > 0;
+    const aim = turn && i !== v.me && isAlive && (ghost || (c && aimed(c) && can(s, c)));
+    const b = document.createElement('button');
+    b.className = 'p-card' + (i === v.cur ? ' active-turn' : '') + (aim ? ' targetable' : '') + (isGhost ? ' dead-ghost' : '') + (p.soul <= 0 ? ' dead-shatter' : '');
+    b.style.setProperty('--c', sn.color);
+    b.disabled = !aim;
+    b.onclick = () => go(ghost ? { k: 'haunt', t: i } : { k: 'play', i: sel, t: i });
+    b.innerHTML = `
+      <div class="p-head"><span>${isAlive ? '' : isGhost ? '👻 ' : '💀 '}${p.n}</span><span>${sn.name}</span></div>
+      <div class="stats-row">
+        <span class="stat-hp">❤️ HP ${Math.max(0, p.hp)}</span>
+        <span class="stat-mp">💧 MP ${p.mp}</span>
+        <span class="stat-soul">👻 Soul ${Math.max(0, p.soul)}</span>
+        <span class="stat-g">💰 ${p.g}</span>
+      </div>
+      <div class="p-tags">
+        ${p.f ? `<span class="tag-pill">🌀 ${p.f}</span>` : ''}
+        <span class="tag-pill">ชนะ ${p.w} · แต้ม ${p.pts}</span>
+      </div>
+    `;
+    ps.append(b);
+  });
+
+  const si = $('sin-info'), dk = $('dock');
+  const mySin = SINS[s.sin];
+  si.innerHTML = `<b>${mySin.name}</b>: ${mySin.passive} | <b>เควสต์:</b> ${mySin.quest} ${s.qDone ? '✅ (สำเร็จแล้ว)' : `(${s.qVal}/${mySin.goal})`}`;
+
+  // Pre-Sin Encounter Modal
+  if (v.enc) {
+    si.innerHTML += `<div style="margin-top:6px;color:var(--gold)"><b>📜 Encounter: ${v.enc.title}</b> — ${v.enc.desc}</div>`;
+    v.enc.choices.forEach((lbl, ci) => {
+      const b = document.createElement('button'); b.className = 'btn-gold'; b.textContent = lbl;
+      b.onclick = () => send({ k: 'enc', ci }); dk.append(b);
+    });
+    return;
+  }
+
+  // Block Prompt
+  if (v.ask) {
+    si.innerHTML = `<b>🛡️ ${v.ask.text}</b>`;
+    v.ask.defs.forEach(i => {
+      const b = document.createElement('button'); b.className = 'btn-hot';
+      b.innerHTML = cardHtml(v.hand[i]); b.onclick = () => go({ k: 'def', i });
+      $('hand').append(b);
+    });
+    const no = document.createElement('button'); no.textContent = 'ไม่กัน'; no.onclick = () => go({ k: 'def', i: null });
+    dk.append(no);
+    return;
+  }
+
+  // Game Over
+  if (v.over) {
+    if (v.host) {
+      const nb = document.createElement('button'); nb.className = 'btn-hot'; nb.textContent = 'สู้ยกต่อไป';
+      nb.onclick = startGame; dk.append(nb);
+    } else dk.textContent = 'รอเจ้าห้องเริ่มยกต่อไป...';
+    return;
+  }
+
+  // Hand
+  if (!ghost) {
+    v.hand.forEach((k, i) => {
+      const el = (k[5] || {}).el || 'phys';
+      const b = document.createElement('button');
+      b.className = 'card-btn' + (i === sel ? ' selected' : '');
+      b.style.setProperty('--el', EL_COLOR[el]);
+      b.disabled = !turn;
+      b.innerHTML = cardHtml(k);
+      b.onclick = () => { sel = i; render(v); };
+      $('hand').append(b);
+    });
+  } else {
+    si.innerHTML += '<div style="margin-top:4px;color:var(--soul)"><b>คุณเป็นวิญญาณอาฆาต:</b> แตะผู้เล่นที่มีชีวิตด้านบนเพื่อหลอนลด MP</div>';
+  }
+
+  // Action Dock
+  if (c) {
+    if (c[0] !== 'def' && !aimed(c) && can(s, c)) {
+      const u = document.createElement('button'); u.className = 'btn-hot'; u.textContent = 'ใช้ ' + c[1];
+      u.onclick = () => go({ k: 'play', i: sel }); dk.append(u);
+    }
+    const ts = document.createElement('button'); ts.textContent = 'ทิ้งใบนี้ (MP +2)';
+    ts.onclick = () => go({ k: 'toss', i: sel }); dk.append(ts);
+    if (s.sin === 'glut' && !v.skilled) {
+      const ea = document.createElement('button'); ea.className = 'btn-gold'; ea.textContent = 'กินใบนี้ (HP +6)';
+      ea.onclick = () => go({ k: 'eat', i: sel }); dk.append(ea);
+    }
+  }
+  if (turn && !ghost) {
+    if (s.sin === 'envy' && !v.skilled) {
+      v.pl.forEach((p, i) => {
+        if (i !== v.me && p.hp > 0 && p.soul > 0) {
+          const sw = document.createElement('button'); sw.textContent = 'สลับกับ ' + p.n;
+          sw.onclick = () => go({ k: 'swap', t: i }); dk.append(sw);
+        }
+      });
+    }
+    if (s.sin === 'sloth') {
+      const rs = document.createElement('button'); rs.textContent = 'นอนพัก (HP +8, MP +6)';
+      rs.onclick = () => go({ k: 'rest' }); dk.append(rs);
+    }
+    v.forms.forEach(f => {
+      const fb = document.createElement('button');
+      fb.className = 'btn-gold';
+      fb.disabled = !f.ok;
+      fb.textContent = `🌀 ${f.name} (HP ${f.c.hp} MP ${f.c.mp}${f.c.soul ? ' Soul ' + f.c.soul : ''}${f.cd ? ' CD:' + f.cd : ''})`;
+      fb.title = f.desc;
+      fb.onclick = () => go({ k: 'form', id: f.id });
+      dk.append(fb);
+    });
+    if (!v.hand.length) {
+      const sk = document.createElement('button'); sk.textContent = 'จั่ว/ข้ามตา';
+      sk.onclick = () => go({ k: 'skip' }); dk.append(sk);
+    }
+  }
+}
+
+/* =========================================================
+   MODALS: BIBLE, SHOP, SETTINGS
+   ========================================================= */
+function closeModal() { $('modal-root').innerHTML = ''; }
+function openBible() {
+  $('modal-root').innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">
+    <h2>📖 Bible: กติกา บาป ธาตุ และร่างแปลง</h2>
+    <p><b>วิญญาณ (Soul):</b> เริ่ม 10 | เงินไม่พอจะถูกหัก Soul แทน (ขาดทุก 5 หัก 1) | ตาย HP = วิญญาณอาฆาต (หลอน MP ได้, ห้ามตีปกติ) | Soul หมด = สลายทันที</p>
+    <h3>ธาตุ</h3>
+    <div class="info-grid">${Object.entries(EL_NAME).map(([k, v]) => `<div class="info-box"><b style="color:${EL_COLOR[k]}">● ${v}</b></div>`).join('')}</div>
+    <h3 style="margin-top:10px">บาปทั้ง 7 & เควสต์</h3>
+    <div class="info-grid">${Object.values(SINS).map(s => `<div class="info-box"><b style="color:${s.color}">${s.name}</b><br>${s.passive}<br><small>เควสต์: ${s.quest}</small></div>`).join('')}</div>
+    <h3 style="margin-top:10px">ร่างแปลง (ปลดล็อกจากประวัติการใช้การ์ด)</h3>
+    <div class="info-grid">${Object.values(FORM_DEFS).map(f => `<div class="info-box"><b>${f.name}</b><br>${f.desc}</div>`).join('')}</div>
+    <div style="text-align:right;margin-top:12px"><button onclick="closeModal()">ปิด</button></div>
+  </div></div>`;
+}
+function openShop() {
+  if (!P && !hostConn) return;
+  $('modal-root').innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">
+    <h2>🛒 ร้านค้านรก (ช่องใช้เงิน)</h2>
+    <p style="font-size:12px;color:var(--muted)">ซื้อได้ทันทีในเทิร์นของคุณ (ไม่เสียจังหวะโจมตี)</p>
+    <div class="info-grid">${SHOP_ITEMS.map(it => `<div class="info-box"><b>${it.name}</b> (${it.cost} เงิน)<br>${it.desc}<br><button class="btn-small btn-gold" style="margin-top:6px" onclick="send({k:'shop',id:'${it.id}'});closeModal()">ซื้อ</button></div>`).join('')}</div>
+    <div style="text-align:right;margin-top:12px"><button onclick="closeModal()">ปิด</button></div>
+  </div></div>`;
+}
+function openSettings() {
+  $('modal-root').innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">
+    <h2>⚙️ ตั้งค่าห้อง</h2>
+    <label style="display:block;margin:8px 0"><input type="checkbox" ${settings.timeCycle ? 'checked' : ''} onchange="settings.timeCycle=this.checked"> เปิดจังหวะเวลา (กลางวัน / กลางคืน / เช้ามืด)</label>
+    <label style="display:block;margin:8px 0"><input type="checkbox" ${settings.randomField ? 'checked' : ''} onchange="settings.randomField=this.checked"> เปิดสนามสุ่ม (Field)</label>
+    <label style="display:block;margin:8px 0"><input type="checkbox" ${settings.preEncounter ? 'checked' : ''} onchange="settings.preEncounter=this.checked"> เปิด Pre-Sin Encounter ก่อนเริ่มยก</label>
+    <div style="text-align:right;margin-top:12px"><button onclick="closeModal()">ปิด</button></div>
+  </div></div>`;
+}
+
+renderMenu();
+</script>
+</body>
+</html>
