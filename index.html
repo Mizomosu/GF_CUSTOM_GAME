@@ -1,24 +1,41 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>ศึกวนนรก — GF_CUSTOM_GAME v2.0</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GF Custom — สนามศึกแห่งโชคชะตา</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Kanit:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./mobile.css" media="(max-width: 768px)" />
 </head>
-<body data-theme="hell">
-  <div id="app"></div>
-  <!-- Data Modules (แยกไฟล์ไม่ให้ของหาย) -->
-  <script src="data/core_rules.js"></script>
-  <script src="data/cards_base.js"></script>
-  <script src="data/cards_franchises_a.js"></script>
-  <script src="data/cards_franchises_b.js"></script>
-  <script src="data/summons_forms.js"></script>
-  <script src="data/world_events.js"></script>
-  <!-- Runtime Modules -->
-  <script src="audio.js"></script>
-  <script src="assets_loader.js"></script>
-  <script src="engine.js"></script>
-  <script src="ui.js"></script>
+<body>
+  <div id="app">
+    <header id="top-bar"></header>
+
+    <main id="game-shell" class="layout-players-left">
+      <aside id="players-panel" aria-label="สถานะผู้เล่น"></aside>
+
+      <section id="play-column">
+        <div id="arena-panel">
+          <div id="field-banner"></div>
+          <div id="arena-stage"></div>
+          <div id="arena-actions"></div>
+        </div>
+
+        <div id="summon-bar"></div>
+
+        <div id="bottom-deck-row">
+          <section id="hand-panel"></section>
+          <aside id="info-panel"></aside>
+        </div>
+      </section>
+    </main>
+
+    <div id="modal-root"></div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>
